@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工具 02｜語法點簡報製作提示詞生成器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    textarea::-webkit-scrollbar, pre::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-mono text-xs font-bold shadow-xs">
+          TOOL #02
+        </span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            語法點簡報製作提示詞生成器
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            PPP Grammar Slide Prompt Generator · 單一 Pattern 聚焦 × NotebookLM 講義整合
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono bg-indigo-50 text-indigo-700 border border-indigo-100">
+          HTML · GitHub Pages
+        </span>
+        <a href="../" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          返回備課中樞
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+    <!-- 快速範例載入列 -->
+    <div class="bg-white rounded-xl border border-slate-200 p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs text-slate-600">
+        <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold border border-amber-200">快速測試</span>
+        <span>點選下方《當代中文課程》語法範例，體驗「子句型分步操練」與「NotebookLM 筆記整合」：</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="loadPreset(0)" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+          範例 1：V + 過（當代一 L11）
+        </button>
+        <button onclick="loadPreset(1)" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+          範例 2：越來越 + Vs（當代二 L2）
+        </button>
+        <button onclick="loadPreset(2)" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+          範例 3：把字句位移（當代二 L4）
+        </button>
+      </div>
+    </div>
+
+    <!-- 主工作區：左側輸入設定 / 右側 Prompt 預覽 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側：語法點、NotebookLM 摘要與教學模型設定 (5 欄) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-2xs">
+        <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">1. 語法點與單一 Pattern 拆解</h2>
+          <button onclick="resetForm()" class="text-xs text-slate-400 hover:text-slate-600 underline cursor-pointer">
+            清空重填
+          </button>
+        </div>
+
+        <!-- 目標語法點與課冊 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="grammarPoint" class="block text-xs font-bold text-slate-700 mb-1">
+              目標語法點 <span class="text-rose-500">*</span>
+            </label>
+            <input id="grammarPoint" type="text" placeholder="例如：S + V + 過 + (O)"
+                   class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
+          </div>
+          <div>
+            <label for="lessonSource" class="block text-xs font-bold text-slate-700 mb-1">
+              教材冊課與程度
+            </label>
+            <input id="lessonSource" type="text" placeholder="例如：當代中文課程第一冊 L11（初級）"
+                   class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
+          </div>
+        </div>
+
+        <!-- 子句型分步教學順序（單一 Pattern 原則） -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="subPatterns" class="block text-xs font-bold text-slate-700">
+              子句型教學順序（教完練完一個，再進下一個） <span class="text-rose-500">*</span>
+            </label>
+          </div>
+          <textarea id="subPatterns" rows="3" placeholder="建議拆成 2～3 個循序漸進的 Pattern，例如：&#10;Pattern 1（肯定）：S + V + 過 + O&#10;Pattern 2（否定）：S + 沒(有) + V + 過 + O&#10;Pattern 3（疑問）：S + V + 過 + O + 沒有？"
+                    class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 leading-relaxed"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1">
+            提示：留空則由 AI 自動幫你把語法拆分為「基本肯定 → 否定／疑問 → 進階限制」的單一教學序列。
+          </p>
+        </div>
+
+        <!-- 課本例句 -->
+        <div>
+          <label for="textbookExamples" class="block text-xs font-bold text-slate-700 mb-1">
+            課本代表例句
+          </label>
+          <textarea id="textbookExamples" rows="2" placeholder="貼上課本例句，例如：我去過台灣。／他沒吃過臭豆腐。"
+                    class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"></textarea>
+        </div>
+
+        <!-- NotebookLM 講義分類與教學注意事項導入區 -->
+        <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="notebookNotes" class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              2. NotebookLM 講義整理與教學注意事項（選填）
+            </label>
+            <button type="button" onclick="copyNotebookHelperPrompt()" id="nbHelperBtn"
+                    class="px-2 py-1 rounded-md text-[11px] font-medium bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 transition cursor-pointer shrink-0">
+              複製 NotebookLM 萃取指令
+            </button>
+          </div>
+          <textarea id="notebookNotes" rows="3" placeholder="可貼上從 NotebookLM 彙整的教師手冊分類、學生常見偏誤（如：不能加『了』、動詞需為持續性動作等）..."
+                    class="w-full px-3 py-2 rounded-lg text-xs bg-white border border-amber-200 focus:outline-none focus:border-amber-500 leading-relaxed"></textarea>
+          <p class="text-[11px] text-amber-800/80">
+            工作流提示：先將教案 PDF 丟入 NotebookLM 整理出語法分類與注意事項，再貼入此欄交給 LLM 設計簡報。
+          </p>
+        </div>
+
+        <!-- 教學模型與引導方法設定 -->
+        <div class="border-t border-slate-100 pt-4 space-y-3.5">
+          <h3 class="text-sm font-bold text-slate-900">3. 教學模型與引導方法設定</h3>
+
+          <div>
+            <label for="teachingModel" class="block text-xs font-bold text-slate-700 mb-1">
+              核心教學模型（Teaching Model）
+            </label>
+            <select id="teachingModel" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-white focus:outline-none focus:border-indigo-600">
+              <option value="PPP 三階段教學法（呈現/引導 Presentation → 階梯操練 Practice → 交際應用 Production）" selected>PPP 三階段教學法（呈現/引導 → 操練 → 應用）</option>
+              <option value="引導發現法（Guided Discovery：先給真實語境例句 → 引導學生觀察歸納規則 → 操練 → 應用）">引導發現法（Guided Discovery：語境歸納規則 → 操練 → 應用）</option>
+              <option value="任務導向教學法（TBLT 鷹架式：真實溝通任務導入 → 句型結構聚焦操練 → 完成任務）">任務導向教學法（情境任務導入 → 句型操練 → 任務產出）</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="guidingMethod" class="block text-xs font-bold text-slate-700 mb-1">
+              情境引導切入方式（Presentation Strategy）
+            </label>
+            <select id="guidingMethod" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-white focus:outline-none focus:border-indigo-600">
+              <option value="AI 自動依據語法點類型（動作/狀態/補語/關聯詞）匹配最適合的圖片、短影片與對比情境" selected>由 AI 先分析語法類型，自動匹配最佳情境圖／影片引導</option>
+              <option value="雙格對比情境法（Before/After 時間變化、或 A vs. B 條件對照圖）">雙格對比情境法（Before / After 變化或對照圖）</option>
+              <option value="生活故事線與師生問答滾雪球（以連續人物情境自然帶出句型）">生活故事線與師生問答滾雪球（連續情境導入）</option>
+              <option value="時間軸／空間位移視覺圖示法（適合時體標記、趨向補語與把字句）">時間軸／空間位移視覺圖示法（時體、趨向、把字句）</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="teachingPhilosophy" class="block text-xs font-bold text-slate-700 mb-1">
+              個人教學理念與課堂原則（選填）
+            </label>
+            <input id="teachingPhilosophy" type="text"
+                   value="意義先於形式（Meaning before Form）、避免過多艱澀語法術語、師生互動比例 3:7"
+                   class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border border-slate-300 focus:outline-none focus:border-indigo-600" />
+          </div>
+        </div>
+
+        <!-- 生成按鈕 -->
+        <button onclick="generatePrompt()"
+                class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          生成語法點簡報教學提示詞
+        </button>
+      </section>
+
+      <!-- 右側：Prompt 輸出區與教學檢核原則 (7 欄) -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- 輸出卡片 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">生成結果（可直接貼給 LLM 產出語法簡報腳本）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                內建「語法類型診斷」、「單一 Pattern 閉環教學」、「PPP 三階段」與「逐頁教師指導語」指令
+              </p>
+            </div>
+
+            <button id="copyBtn" onclick="copyPrompt()"
+                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs shrink-0 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span id="copyBtnLabel">一鍵複製提示詞</span>
+            </button>
+          </div>
+
+          <textarea id="outputPrompt" rows="19" readonly
+                    class="w-full p-4 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs sm:text-[13px] leading-relaxed border border-slate-800 focus:outline-none"></textarea>
+
+          <!-- 快捷前往 AI 工具列 -->
+          <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-500">工作流快捷入口：</span>
+            <div class="flex flex-wrap gap-2">
+              <a href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+                NotebookLM 整理講義 ↗
+              </a>
+              <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Gemini ↗
+              </a>
+              <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                ChatGPT ↗
+              </a>
+              <a href="https://gamma.app/" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+                Gamma 簡報生成 ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 教學設計邏輯說明卡 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+            單一 Pattern 閉環教學架構（避免一次塞入太多句型造成混亂）
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="font-bold text-indigo-700 mb-1">模組 A｜Pattern 1 閉環</div>
+              <p class="text-slate-600 leading-relaxed">
+                只聚焦第一個基本句型（例如肯定式）：<strong>情境引導 → 結構歸納 → 立即操練</strong>，確認學生上口後才往下走。
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="font-bold text-indigo-700 mb-1">模組 B｜Pattern 2 閉環</div>
+              <p class="text-slate-600 leading-relaxed">
+                引入第二個句型變體（例如否定或疑問式）：<strong>對比引導 → 句型轉換 → 針對性操練</strong>，逐一擊破偏誤。
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="font-bold text-indigo-700 mb-1">模組 C｜整合應用（Production）</div>
+              <p class="text-slate-600 leading-relaxed">
+                將前面學過的 Pattern 全部打通，設計<strong>真實生活情境問答或角色扮演任務</strong>，檢測交際能力。
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const PRESETS = [
+      {
+        grammarPoint: "S + V + 過 + (O)（經驗體）",
+        lessonSource: "當代中文課程第一冊 L11（初級中段）",
+        subPatterns: "Pattern 1（肯定經驗）：S + V + 過 + O\nPattern 2（否定經驗）：S + 沒(有) + V + 過 + O\nPattern 3（經驗提問）：S + V + 過 + O + 沒有？",
+        textbookExamples: "我去過台灣。／他沒吃過臭豆腐。／你學過書法沒有？",
+        notebookNotes: "1. 語法功能：表示過去曾經有過某種經歷，動作現在已不再持續。\n2. 教學注意事項：動詞必須是「可重複、非一次性終結」的動作（不能說「*死過」、「*畢業過」）；時間副詞不能搭配具體過去時間點（不能說「*我昨天去過台北」）；否定時「過」必須保留，不可省略。"
+      },
+      {
+        grammarPoint: "越來越 + Vs / 心理動詞",
+        lessonSource: "當代中文課程第二冊 L2（初級後段）",
+        subPatterns: "Pattern 1（狀態變化）：S + 越來越 + Vs（形容詞）\nPattern 2（心理程度變化）：S + 越來越 + 喜歡/想/會 + VP",
+        textbookExamples: "天氣越來越熱了。／我越來越喜歡台灣菜了。",
+        notebookNotes: "1. 語法功能：表示程度隨時間推移而逐漸增加。\n2. 教學注意事項：Vs 前面絕對不能再加程度副詞「很、非常」（避免偏誤：「*越來越很好看」）；句尾常搭配「了」表示新情況的出現。"
+      },
+      {
+        grammarPoint: "把字句（處置與位移：S + 把 + O + V + 補語）",
+        lessonSource: "當代中文課程第二冊 L4（初級後段）",
+        subPatterns: "Pattern 1（位置移動）：S + 把 + O + 放/拿/送 + 到/在 + 地方\nPattern 2（結果改變）：S + 把 + O + V + 完/好/乾淨\nPattern 3（否定與能願動詞）：S + 沒 / 想 / 要 + 把 + O + V + 補語",
+        textbookExamples: "請你把手機放在桌子上。／我已經把功課寫完了。／別把護照弄丟了。",
+        notebookNotes: "1. 語法功能：強調主語對特定受事者（O）施加動作並產生明確的結果或位置改變。\n2. 教學注意事項：受事賓語 O 必須是「定指／已知」事物；動詞後面不能光桿（必須帶結果補語、趨向補語或「了」）；否定詞「沒/別」和能願動詞「想/要/應該」一律放在「把」字前面。"
+      }
+    ];
+
+    function loadPreset(index) {
+      const p = PRESETS[index];
+      if (!p) return;
+      document.getElementById("grammarPoint").value = p.grammarPoint;
+      document.getElementById("lessonSource").value = p.lessonSource;
+      document.getElementById("subPatterns").value = p.subPatterns;
+      document.getElementById("textbookExamples").value = p.textbookExamples;
+      document.getElementById("notebookNotes").value = p.notebookNotes;
+      generatePrompt();
+    }
+
+    function resetForm() {
+      document.getElementById("grammarPoint").value = "";
+      document.getElementById("lessonSource").value = "";
+      document.getElementById("subPatterns").value = "";
+      document.getElementById("textbookExamples").value = "";
+      document.getElementById("notebookNotes").value = "";
+      generatePrompt();
+    }
+
+    function generatePrompt() {
+      const grammar = document.getElementById("grammarPoint").value.trim() || "【請填入目標語法點】";
+      const source = document.getElementById("lessonSource").value.trim();
+      const subPatterns = document.getElementById("subPatterns").value.trim();
+      const examples = document.getElementById("textbookExamples").value.trim();
+      const notebookNotes = document.getElementById("notebookNotes").value.trim();
+      const model = document.getElementById("teachingModel").value;
+      const guiding = document.getElementById("guidingMethod").value;
+      const philosophy = document.getElementById("teachingPhilosophy").value.trim();
+
+      const patternSection = subPatterns
+        ? `請嚴格依照以下拆分的「單一 Pattern 序列」依序設計教學與操練：\n${subPatterns}`
+        : `請先將此語法點拆分為 2～3 個循序漸進的「單一子句型（Pattern 1 → Pattern 2 → Pattern 3）」，並嚴格遵守「教完、練完一個 Pattern，再進入下一個 Pattern」的原則。`;
+
+      const notesSection = notebookNotes
+        ? `### 二、教師講義與 NotebookLM 彙整之教學注意事項（務必融入設計）\n${notebookNotes}`
+        : `### 二、語法分類與教學注意事項\n請你先分析「${grammar}」在對外華語教學中的語法類型（如：時體標記、補語結構、處置句、關聯詞等），列出 3 點外籍學生最常犯的偏誤與語法限制，並融入後續投影片設計中。`;
+
+      const promptText = `你是一位專精於「對外華語教學法（CFL Pedagogy）」與「多媒體互動簡報設計」的資深華語教師。請根據以下語法點與教學參數，為我規劃一份結構嚴謹、可直接用於製作教學簡報的完整文字腳本與教師指導語。
+
+### 一、語法點與教學設定
+- **目標語法點**：${grammar}
+${source ? `- **教材冊課與程度**：${source}` : ""}
+${examples ? `- **課本代表例句**：${examples}` : ""}
+- **核心教學模型**：${model}
+- **情境引導策略**：${guiding}
+${philosophy ? `- **教學理念與課堂原則**：${philosophy}` : ""}
+
+${notesSection}
+
+---
+
+### 三、核心教學設計鐵則（請嚴格執行）
+1. **先診斷語法類型，再匹配引導法**：
+   - 在輸出投影片前，請先簡短分析本語法點的「語義功能與類型」，說明為什麼選用該情境（圖片或短影片）最能讓學生秒懂語義，而不需要長篇大論解釋語法規則。
+2. **「單一 Pattern 閉環教學」原則（極重要）**：
+   - **絕對避免一次把所有句型變體（肯定、否定、疑問、限制條件）全部塞在同幾張投影片中造成學生認知混亂！**
+   - ${patternSection}
+   - 每個 Pattern 都必須獨立走完「**呈現／引導（Presentation）→ 針對性操練（Practice）**」的小閉環後，才能進入下一個 Pattern；最後再安排綜合性的「**交際應用（Production）**」。
+3. **視覺引導與教師指導語（Teacher Talk）**：
+   - 凡需圖片或短影片引導的頁面，請提供具體的「畫面情境描述與生成 Prompt（僅文字指令，不需實際生圖）」。
+   - 每張投影片都必須提供老師在講台上實際說出的**教師指導語（包含情境提問、引導學生說出目標句的話術、帶讀與糾錯策略）**。
+
+---
+
+### 四、輸出格式規範
+請依序輸出以下兩大區塊：
+
+#### 第一部分：語法類型診斷與教學路線圖
+- **語法類型與核心語義**（2 句話精準定義）
+- **高頻偏誤預警與教學切入點**（結合上述注意事項）
+- **單一 Pattern 推進路線圖**（列出 Pattern 1 → Pattern 2 → 綜合應用的投影片分配概覽）
+
+#### 第二部分：逐張投影片完整腳本
+請依教學順序逐張列出，每張投影片固定包含以下 4 個欄位：
+1. **【Slide 編號｜Pattern 歸屬與教學階段】**（例如：Slide 1｜Pattern 1：情境呈現與引導 / Slide 2｜Pattern 1：機械與有意義操練）
+2. **【投影片版面呈現內容】**（學生在螢幕上看到的精簡文字、句型公式框、顏色標記重點與例句）
+3. **【圖片／影片引導設計（純文字 Prompt）】**（說明用靜態圖、對比圖或 3–5 秒動作短影片引導，並附上英文視覺生成 Prompt）
+4. **【教師指導語（Teacher Talk）與互動步驟】**（老師怎麼問問題引導、預期學生怎麼回答、如何進行全班／小組操練）`;
+
+      document.getElementById("outputPrompt").value = promptText;
+    }
+
+    function copyPrompt() {
+      const textarea = document.getElementById("outputPrompt");
+      const label = document.getElementById("copyBtnLabel");
+      const btn = document.getElementById("copyBtn");
+
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+
+      const onSuccess = () => {
+        label.textContent = "已複製提示詞！";
+        btn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+        btn.classList.add("bg-emerald-600", "hover:bg-emerald-700");
+        setTimeout(() => {
+          label.textContent = "一鍵複製提示詞";
+          btn.classList.remove("bg-emerald-600", "hover:bg-emerald-700");
+          btn.classList.add("bg-indigo-600", "hover:bg-indigo-700");
+        }, 2200);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(textarea.value).then(onSuccess).catch(() => {
+          document.execCommand("copy");
+          onSuccess();
+        });
+      } else {
+        document.execCommand("copy");
+        onSuccess();
+      }
+    }
+
+    function copyNotebookHelperPrompt() {
+      const grammar = document.getElementById("grammarPoint").value.trim() || "【目標語法點】";
+      const helperText = `請根據我上傳的華語教學講義與教師手冊資料，針對語法點「${grammar}」整理出以下三項重點（以條列式精簡輸出，方便我貼入簡報生成工具）：\n1. 【語法點分類與核心語義功能】\n2. 【子句型拆解建議】（如何拆成由淺入深的單一 Pattern 教學順序）\n3. 【教學注意事項與學生常見偏誤】（包含語法限制、不可搭配的詞語或母語負遷移錯誤）`;
+
+      const btn = document.getElementById("nbHelperBtn");
+      const onSuccess = () => {
+        const orig = btn.textContent;
+        btn.textContent = "已複製！去貼給 NotebookLM";
+        btn.classList.add("bg-emerald-100", "text-emerald-800", "border-emerald-300");
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove("bg-emerald-100", "text-emerald-800", "border-emerald-300");
+        }, 2400);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(helperText).then(onSuccess);
+      } else {
+        const temp = document.createElement("textarea");
+        temp.value = helperText;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+        onSuccess();
+      }
+    }
+
+    // 預設載入第一組範例
+    loadPreset(0);
+  </script>
+</body>
+</html>
