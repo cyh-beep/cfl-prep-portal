@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工具 01｜生詞簡報製作提示詞生成器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    textarea::-webkit-scrollbar, pre::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-mono text-xs font-bold shadow-xs">
+          TOOL #01
+        </span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            生詞簡報製作提示詞生成器
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            Vocabulary 5-Stage Slide Prompt Generator · 五階段教學 × 指導語 × 視覺 Prompt
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono bg-indigo-50 text-indigo-700 border border-indigo-100">
+          HTML · GitHub Pages
+        </span>
+        <a href="../" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          返回備課中樞
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+    <!-- 快速範例載入列 -->
+    <div class="bg-white rounded-xl border border-slate-200 p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs text-slate-600">
+        <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold border border-amber-200">快速測試</span>
+        <span>點選下方《當代中文課程》生詞範例，一鍵帶入表單並生成提示詞：</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="loadPreset(0)" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+          範例 1：打算（當代一 L10）
+        </button>
+        <button onclick="loadPreset(1)" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+          範例 2：方便（當代一 L7）
+        </button>
+        <button onclick="loadPreset(2)" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+          範例 3：環境（當代二 L3）
+        </button>
+      </div>
+    </div>
+
+    <!-- 主工作區：左側輸入參數 / 右側即時提示詞預覽 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側：生詞與教學參數設定 (5 欄) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-2xs">
+        <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">1. 輸入生詞與課本語料</h2>
+          <button onclick="resetForm()" class="text-xs text-slate-400 hover:text-slate-600 underline cursor-pointer">
+            清空重填
+          </button>
+        </div>
+
+        <!-- 目標生詞與拼音 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="vocabWord" class="block text-xs font-bold text-slate-700 mb-1">
+              目標生詞 <span class="text-rose-500">*</span>
+            </label>
+            <input id="vocabWord" type="text" placeholder="例如：打算"
+                   class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
+          </div>
+          <div>
+            <label for="vocabPinyin" class="block text-xs font-bold text-slate-700 mb-1">
+              拼音 / 注音（選填）
+            </label>
+            <input id="vocabPinyin" type="text" placeholder="例如：dǎsuàn / ㄉㄚˇ ㄙㄨㄢˋ"
+                   class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
+          </div>
+        </div>
+
+        <!-- 詞性與課冊來源 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="vocabPos" class="block text-xs font-bold text-slate-700 mb-1">
+              詞性標註
+            </label>
+            <select id="vocabPos" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-white focus:outline-none focus:border-indigo-600">
+              <option value="動詞 (V)">動詞 (V)</option>
+              <option value="名詞 (N)">名詞 (N)</option>
+              <option value="狀態動詞 / 形容詞 (Vs)">狀態動詞 / 形容詞 (Vs)</option>
+              <option value="副詞 (Adv)">副詞 (Adv)</option>
+              <option value="動詞 / 名詞兼類 (V / N)">動詞 / 名詞兼類 (V / N)</option>
+              <option value="離合詞 (V-O)">離合詞 (V-O)</option>
+              <option value="量詞 / 其他">量詞 / 其他</option>
+            </select>
+          </div>
+          <div>
+            <label for="lessonSource" class="block text-xs font-bold text-slate-700 mb-1">
+              教材冊課來源（選填）
+            </label>
+            <input id="lessonSource" type="text" placeholder="例如：當代中文課程第一冊 L10"
+                   class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
+          </div>
+        </div>
+
+        <!-- 課本原例句 -->
+        <div>
+          <label for="textbookExample" class="block text-xs font-bold text-slate-700 mb-1">
+            課本原例句 <span class="text-rose-500">*</span>
+          </label>
+          <textarea id="textbookExample" rows="2" placeholder="貼上課本中的例句或對話句子，例如：我打算這個週末去台南旅行。"
+                    class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"></textarea>
+        </div>
+
+        <!-- 預設詞組搭配 -->
+        <div>
+          <label for="collocations" class="block text-xs font-bold text-slate-700 mb-1">
+            期望延伸的詞組搭配（選填，用頓號或逗號隔開）
+          </label>
+          <input id="collocations" type="text" placeholder="例如：打算去留學、打算買新手機、有什麼打算"
+                 class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
+        </div>
+
+        <div class="border-t border-slate-100 pt-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">2. 課堂教學與視覺設計參數</h3>
+
+          <div class="space-y-3.5">
+            <!-- 學生程度 -->
+            <div>
+              <label for="studentLevel" class="block text-xs font-bold text-slate-700 mb-1">
+                目標學生程度（控制指導語與短句難度）
+              </label>
+              <select id="studentLevel" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-white focus:outline-none focus:border-indigo-600">
+                <option value="零起點 / 初級前段（TBCL 第1級，指令需極簡、配大量圖示）">零起點 / 初級前段（TBCL 第 1 級，指令極簡）</option>
+                <option value="初級中後段（TBCL 第2級，能理解基本生活問答）" selected>初級中後段（TBCL 第 2 級，基本生活問答）</option>
+                <option value="中級（TBCL 第3-4級，可進行情境討論與近義詞辨析）">中級（TBCL 第 3–4 級，可情境討論與辨析）</option>
+              </select>
+            </div>
+
+            <!-- 課堂語言比例 -->
+            <div>
+              <label for="languageMode" class="block text-xs font-bold text-slate-700 mb-1">
+                教師指導語（Teacher Talk）語言策略
+              </label>
+              <select id="languageMode" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-white focus:outline-none focus:border-indigo-600">
+                <option value="全華語沉浸式（透過手勢、圖片、對比與簡單提問引導，不依賴英文翻譯）" selected>全華語沉浸式（用圖片與提問引導，不依賴英文）</option>
+                <option value="華語為主、關鍵抽象處輔以簡短英文概念核查（CCQs）">華語為主，抽象處輔以極簡英文核查</option>
+              </select>
+            </div>
+
+            <!-- 視覺素材偏好 -->
+            <div>
+              <label for="visualStyle" class="block text-xs font-bold text-slate-700 mb-1">
+                圖片／影片 Prompt 風格偏好（僅輸出文字提示詞）
+              </label>
+              <select id="visualStyle" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-white focus:outline-none focus:border-indigo-600">
+                <option value="台灣日常生活寫實情境照 + 動作變化短影片（3-5秒循環動作演示）" selected>台灣生活寫實情境照 + 動作演示短影片 Prompt</option>
+                <option value="簡潔扁平化教學插畫（去背白底或單純背景，突顯主體動作與表情）">簡潔教學扁平插畫（Clean Educational Vector）</option>
+                <option value="對比情境雙格漫畫（Before / After 或 正確 vs. 錯誤對照圖）">對比情境雙格漫畫（Before / After 概念對照）</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 生成按鈕 -->
+        <button onclick="generatePrompt()"
+                class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          生成五階段生詞簡報提示詞
+        </button>
+      </section>
+
+      <!-- 右側：Prompt 輸出結果與五階段教學說明 (7 欄) -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- 輸出卡片 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900">生成結果（可直接貼給 LLM 產出投影片腳本）</h2>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                已鎖定輸出規範：五階段完整覆蓋、教師指導語、詞組短句、純視覺 Prompt（不要求直接生圖）
+              </p>
+            </div>
+
+            <button id="copyBtn" onclick="copyPrompt()"
+                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs shrink-0 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span id="copyBtnLabel">一鍵複製提示詞</span>
+            </button>
+          </div>
+
+          <!-- 提示詞顯示區 -->
+          <div class="relative">
+            <textarea id="outputPrompt" rows="18" readonly
+                      class="w-full p-4 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs sm:text-[13px] leading-relaxed border border-slate-800 focus:outline-none"></textarea>
+          </div>
+
+          <!-- 快捷前往 AI 工具列 -->
+          <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-500">複製後，可直接開啟以下任一工具貼上執行：</span>
+            <div class="flex flex-wrap gap-2">
+              <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Gemini ↗
+              </a>
+              <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                ChatGPT ↗
+              </a>
+              <a href="https://claude.ai/" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Claude ↗
+              </a>
+              <a href="https://gamma.app/" target="_blank" rel="noopener noreferrer"
+                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+                Gamma 自動排版簡報 ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 五階段生詞教學架構檢核說明卡片 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+          <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+            本提示詞內建之「生詞五階段教學」檢核架構（投影片張數彈性分配）
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="font-bold text-indigo-700 mb-1">階段 1｜感知展示</div>
+              <p class="text-slate-600 leading-relaxed">情境視覺導入音、形、義，不直接給母語翻譯。</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="font-bold text-indigo-700 mb-1">階段 2｜語義核查</div>
+              <p class="text-slate-600 leading-relaxed">設計簡單是非/選擇提問（CCQs），確認真正理解詞義。</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="font-bold text-indigo-700 mb-1">階段 3｜詞組操練</div>
+              <p class="text-slate-600 leading-relaxed">透過高頻詞組搭配與短句替換，建立語塊反應。</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="font-bold text-indigo-700 mb-1">階段 4｜交際應用</div>
+              <p class="text-slate-600 leading-relaxed">連結學生自身經驗的微型問答任務，主動產出短句。</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="font-bold text-indigo-700 mb-1">階段 5｜整合鞏固</div>
+              <p class="text-slate-600 leading-relaxed">看圖說短句或快速配對檢測，完成記憶閉環。</p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // 內建《當代中文課程》典型生詞範例庫
+    const PRESETS = [
+      {
+        word: "打算",
+        pinyin: "dǎsuàn / ㄉㄚˇ ㄙㄨㄢˋ",
+        pos: "動詞 / 名詞兼類 (V / N)",
+        source: "當代中文課程第一冊 L10",
+        example: "我打算這個週末去台南旅行。",
+        collocations: "打算去留學、打算買車、有什麼打算、還沒有打算"
+      },
+      {
+        word: "方便",
+        pinyin: "fāngbiàn / ㄈㄤ ㄅㄧㄢˋ",
+        pos: "狀態動詞 / 形容詞 (Vs)",
+        source: "當代中文課程第一冊 L7",
+        example: "坐捷運去學校又快又方便。",
+        collocations: "很方便、不方便、交通方便、方便的時候"
+      },
+      {
+        word: "環境",
+        pinyin: "huánjìng / ㄏㄨㄢˊ ㄐㄧㄥˋ",
+        pos: "名詞 (N)",
+        source: "當代中文課程第二冊 L3",
+        example: "這個社區的環境很安靜，也很乾淨。",
+        collocations: "生活環境、工作環境、保護環境、環境不錯"
+      }
+    ];
+
+    function loadPreset(index) {
+      const p = PRESETS[index];
+      if (!p) return;
+      document.getElementById("vocabWord").value = p.word;
+      document.getElementById("vocabPinyin").value = p.pinyin;
+      document.getElementById("vocabPos").value = p.pos;
+      document.getElementById("lessonSource").value = p.source;
+      document.getElementById("textbookExample").value = p.example;
+      document.getElementById("collocations").value = p.collocations;
+      generatePrompt();
+    }
+
+    function resetForm() {
+      document.getElementById("vocabWord").value = "";
+      document.getElementById("vocabPinyin").value = "";
+      document.getElementById("lessonSource").value = "";
+      document.getElementById("textbookExample").value = "";
+      document.getElementById("collocations").value = "";
+      generatePrompt();
+    }
+
+    function generatePrompt() {
+      const word = document.getElementById("vocabWord").value.trim() || "【請填入生詞】";
+      const pinyin = document.getElementById("vocabPinyin").value.trim();
+      const pos = document.getElementById("vocabPos").value;
+      const source = document.getElementById("lessonSource").value.trim();
+      const example = document.getElementById("textbookExample").value.trim() || "【請填入課本例句】";
+      const collocations = document.getElementById("collocations").value.trim();
+      const level = document.getElementById("studentLevel").value;
+      const langMode = document.getElementById("languageMode").value;
+      const visualStyle = document.getElementById("visualStyle").value;
+
+      const metaLines = [
+        `- **目標生詞**：${word}${pinyin ? `（${pinyin}）` : ""}`,
+        `- **詞性**：${pos}`,
+        source ? `- **教材來源**：${source}` : null,
+        `- **課本原例句**：${example}`,
+        collocations ? `- **建議詞組搭配**：${collocations}` : `- **建議詞組搭配**：請自動補充 3–4 個符合該程度的最高頻詞組`,
+        `- **學生程度**：${level}`,
+        `- **課堂語言策略**：${langMode}`,
+        `- **視覺素材風格**：${visualStyle}`
+      ].filter(Boolean).join("\n");
+
+      const promptText = `你是一位資深的對外華語教學（CFL/TCFL）課程設計專家與多媒體簡報設計師。請根據以下生詞資訊，為我設計一份可直接用於製作教學簡報（PPT / Google Slides / Gamma）的「完整投影片文字腳本」。
+
+### 一、生詞與教學設定
+${metaLines}
+
+---
+
+### 二、核心設計規範（請嚴格遵守）
+1. **完整涵蓋「生詞五階段教學」**：
+   - 投影片總張數**不一定要剛好 5 張**（建議依教學節奏規劃為 **5～8 張投影片**），但必須清楚標示並完整走過以下五個教學階段：
+     * **階段 1｜感知與情境展示（Presentation）**：透過具體生活畫面引入音、形、義，避免直接給翻譯。
+     * **階段 2｜語義核查（Comprehension / CCQs）**：設計 2–3 個簡單的是非題或二選一情境問題，確認學生真正理解詞義邊界。
+     * **階段 3｜詞組與短句操練（Controlled Practice）**：呈現高頻詞組搭配（Collocations）與替換練習，建立語塊反應。
+     * **階段 4｜交際性應用（Communicative Production）**：設計貼近學生生活的微型互動提問或兩兩問答任務。
+     * **階段 5｜整合與快速檢測（Consolidation）**：透過看圖說短句或填空小挑戰完成複習閉環。
+2. **例句長度控制（詞組與短句原則）**：
+   - 投影片上呈現的所有示範語言，必須以**「詞組（2–5字）」**與**「自然短句（12字以內為佳）」**為主，避免出現冗長複雜的長句，方便學生一眼看懂並開口跟讀。課本原例句請安排在「階段 3 或階段 5」作為整合確認。
+3. **提供逐頁「教師指導語（Teacher Talk）」**：
+   - 每一張投影片都必須附上老師在講台上實際說出的引導話術（包含提問、帶讀指令、糾錯提示），用語必須自然且嚴格匹配「${level}」。
+4. **圖片與影片僅需提供「生成提示詞（Prompt）」**：
+   - **不需要實際生成圖片或影片**。凡是需要視覺輔助的投影片，請直接提供具體的 **AI 繪圖提示詞（Image Prompt）** 或 **AI 短影片提示詞（Video Prompt，適合 3–5 秒動作演示）**，同時附上「中文畫面說明」與「英文 Prompt（方便直接貼入繪圖/影片工具）」。
+
+---
+
+### 三、輸出格式要求
+請依序輸出以下兩部分：
+1. **生詞教學重點快篩（3 行以內）**：點出母語為英語/非漢字圈學生學習「${word}」時最容易犯的偏誤或詞性限制。
+2. **逐張投影片腳本（請以清晰分鏡區塊呈現，每張包含以下 4 欄）**：
+   - **【投影片編號與所屬階段】**（例如：Slide 1｜階段一：情境展示）
+   - **【投影片版面文字】**（精簡呈現給學生看的漢字、拼音、詞組或短句）
+   - **【視覺素材 Prompt（僅文字指令）】**（標明建議「靜態圖」或「短影片」，並提供中文描述 + 英文 Prompt）
+   - **【教師指導語與課堂互動步驟】**（老師怎麼問、學生怎麼答）`;
+
+      document.getElementById("outputPrompt").value = promptText;
+    }
+
+    function copyPrompt() {
+      const textarea = document.getElementById("outputPrompt");
+      const label = document.getElementById("copyBtnLabel");
+      const btn = document.getElementById("copyBtn");
+
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+
+      const onSuccess = () => {
+        label.textContent = "已複製提示詞！";
+        btn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+        btn.classList.add("bg-emerald-600", "hover:bg-emerald-700");
+        setTimeout(() => {
+          label.textContent = "一鍵複製提示詞";
+          btn.classList.remove("bg-emerald-600", "hover:bg-emerald-700");
+          btn.classList.add("bg-indigo-600", "hover:bg-indigo-700");
+        }, 2200);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(textarea.value).then(onSuccess).catch(() => {
+          document.execCommand("copy");
+          onSuccess();
+        });
+      } else {
+        document.execCommand("copy");
+        onSuccess();
+      }
+    }
+
+    // 預設載入第一組範例並初始化畫面
+    loadPreset(0);
+  </script>
+</body>
+</html>
