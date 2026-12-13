@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工具 06｜漢字部件拆解與形近字／筆順練習單生成器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入開源 Hanzi Writer 動態筆順引擎 -->
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    /* 田字格與米字格 CSS 背景繪製（確保列印清晰不失真） */
+    .grid-tianzige {
+      position: relative;
+      border: 1.5px solid #475569;
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(to right, transparent calc(50% - 0.5px), #CBD5E1 calc(50% - 0.5px), #CBD5E1 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(to bottom, transparent calc(50% - 0.5px), #CBD5E1 calc(50% - 0.5px), #CBD5E1 calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    }
+    .grid-mizige {
+      position: relative;
+      border: 1.5px solid #475569;
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(to right, transparent calc(50% - 0.5px), #CBD5E1 calc(50% - 0.5px), #CBD5E1 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(to bottom, transparent calc(50% - 0.5px), #CBD5E1 calc(50% - 0.5px), #CBD5E1 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(45deg, transparent calc(50% - 0.5px), #E2E8F0 calc(50% - 0.5px), #E2E8F0 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(-45deg, transparent calc(50% - 0.5px), #E2E8F0 calc(50% - 0.5px), #E2E8F0 calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    }
+    .hanzi-glyph {
+      font-family: "Noto Serif TC", "DFKai-SB", "BiauKai", serif;
+      line-height: 1;
+      user-select: none;
+    }
+
+    /* A4 列印專用樣式 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .print-avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- 頂部導覽列（列印時自動隱藏） -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-md bg-emerald-600 text-white font-mono text-xs font-bold shadow-xs">
+          TOOL #06
+        </span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            漢字部件拆解與「形近字／筆順」練習單生成器
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            Hanzi Component &amp; Confusable Character Worksheet · 部件加減法 × 動態筆順 × A4 田字格列印
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="https://toneoz.com/" target="_blank" rel="noopener noreferrer"
+           class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+          ToneOZ 拼音字型參考 ↗
+        </a>
+        <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono bg-indigo-50 text-indigo-700 border border-indigo-100">
+          HTML · GitHub Pages
+        </span>
+        <a href="../" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          返回備課中樞
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+
+    <!-- 快速載入形近字診斷組（列印時隱藏） -->
+    <section class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 text-xs text-slate-700">
+          <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">L2 形近字高頻偏誤組</span>
+          <span>點選下方《當代中文課程》易混淆漢字組，一鍵生成部件公式、筆順動畫與 A4 練習單：</span>
+        </div>
+      </div>
+      <div id="presetGroupBar" class="flex flex-wrap gap-2">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- 主工作區：左側設定與編輯 (4 欄) / 右側互動筆順與 A4 學習單預覽 (8 欄) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側控制面板（列印時隱藏） -->
+      <aside class="no-print lg:col-span-4 space-y-5">
+
+        <!-- 卡片 1：目標漢字與工作單參數 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
+          <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">1. 輸入目標生字與排版設定</h2>
+          </div>
+
+          <div>
+            <label for="targetCharsInput" class="block text-xs font-bold text-slate-700 mb-1">
+              目標漢字（最多 6 字，自動過濾標點） <span class="text-rose-500">*</span>
+            </label>
+            <input id="targetCharsInput" type="text" value="請清晴情" maxlength="16"
+                   oninput="handleCharsChange()"
+                   placeholder="例如：請清晴情 或 買賣"
+                   class="w-full px-3.5 py-2.5 rounded-xl text-lg font-bold tracking-widest border border-slate-300 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+            <p class="text-[11px] text-slate-500 mt-1">
+              提示：支援輸入任意繁體漢字；內建字庫會自動帶出部件拆解與形近字題目，其餘字亦可直接在右側自訂公式。
+            </p>
+          </div>
+
+          <div>
+            <label for="worksheetTitleInput" class="block text-xs font-bold text-slate-700 mb-1">
+              學習單標題
+            </label>
+            <input id="worksheetTitleInput" type="text" value="漢字部件辨析與書寫練習單：聲旁「青」家族"
+                   oninput="renderWorksheetPreview()"
+                   class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border border-slate-300 focus:outline-none focus:border-emerald-600" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="phoneticMode" class="block text-xs font-bold text-slate-700 mb-1">
+                標音顯示方式
+              </label>
+              <select id="phoneticMode" onchange="renderWorksheetPreview()"
+                      class="w-full px-2.5 py-2 rounded-xl text-xs border border-slate-300 bg-white focus:outline-none focus:border-emerald-600">
+                <option value="both" selected>漢語拼音 + 注音</option>
+                <option value="pinyin">僅顯示漢語拼音</option>
+                <option value="zhuyin">僅顯示注音符號</option>
+                <option value="none">不顯示標音（測驗用）</option>
+              </select>
+            </div>
+            <div>
+              <label for="gridType" class="block text-xs font-bold text-slate-700 mb-1">
+                練字格線樣式
+              </label>
+              <select id="gridType" onchange="renderWorksheetPreview()"
+                      class="w-full px-2.5 py-2 rounded-xl text-xs border border-slate-300 bg-white focus:outline-none focus:border-emerald-600">
+                <option value="grid-tianzige" selected>田字格（標準結構）</option>
+                <option value="grid-mizige">米字格（斜線定位）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="traceCount" class="block text-xs font-bold text-slate-700 mb-1">
+                灰色描紅格數
+              </label>
+              <select id="traceCount" onchange="renderWorksheetPreview()"
+                      class="w-full px-2.5 py-2 rounded-xl text-xs border border-slate-300 bg-white focus:outline-none focus:border-emerald-600">
+                <option value="2" selected>2 格描紅</option>
+                <option value="3">3 格描紅</option>
+                <option value="1">1 格描紅</option>
+                <option value="0">0 格（全自主書寫）</option>
+              </select>
+            </div>
+            <div>
+              <label for="blankCount" class="block text-xs font-bold text-slate-700 mb-1">
+                空白臨寫格數
+              </label>
+              <select id="blankCount" onchange="renderWorksheetPreview()"
+                      class="w-full px-2.5 py-2 rounded-xl text-xs border border-slate-300 bg-white focus:outline-none focus:border-emerald-600">
+                <option value="4" selected>4 格空白</option>
+                <option value="5">5 格空白</option>
+                <option value="3">3 格空白</option>
+                <option value="6">6 格空白</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="includeFormulaCheck" type="checkbox" checked onchange="renderWorksheetPreview()"
+                     class="rounded text-emerald-600 focus:ring-emerald-500" />
+              <span>包含「第一部分：漢字部件加減法拆解公式」</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="includeQuizCheck" type="checkbox" checked onchange="renderWorksheetPreview()"
+                     class="rounded text-emerald-600 focus:ring-emerald-500" />
+              <span>包含「第三部分：形近字大家來找碴（語境選填）」</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="includeAnswerCheck" type="checkbox" onchange="renderWorksheetPreview()"
+                     class="rounded text-emerald-600 focus:ring-emerald-500" />
+              <span>在學習單最下方附上「參考解答」（教師版）</span>
+            </label>
+          </div>
+
+          <!-- 列印／匯出 PDF 主按鈕 -->
+          <button onclick="window.print()"
+                  class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            一鍵列印 / 另存 A4 練習單 (PDF)
+          </button>
+        </div>
+
+        <!-- 卡片 2：形近字找碴練習題編輯器 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xs">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">2. 形近字找碴題目微調</h3>
+            <button onclick="addCustomQuizRow()" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              + 新增一題
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">
+            可直接修改下方的語境選字填空句子（以 <code class="bg-slate-100 px-1 rounded">（ ）</code> 代表空格）與正確答案：
+          </p>
+          <div id="quizEditorList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            <!-- 由 JS 動態渲染題目編輯列 -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右側工作區 (8 欄)：互動筆順演示 + A4 學習單即時預覽 -->
+      <section class="lg:col-span-8 space-y-6">
+
+        <!-- 互動區塊 1：Hanzi Writer 動態筆順與部件微調台（列印時隱藏） -->
+        <div class="no-print bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">課堂互動台：動態筆順演示 &amp; 部件加減公式</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                偏旁部首已自動以<span class="text-indigo-600 font-bold">靛藍色</span>標示；點擊「筆順演示」可投影給學生看，或點擊「筆順測驗」讓學生上台描寫。
+              </p>
+            </div>
+            <button onclick="animateAllWriters()"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shrink-0 cursor-pointer">
+              ▶ 全部同步演示筆順
+            </button>
+          </div>
+
+          <div id="hanziInteractiveGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- 由 JS 動態生成每張漢字互動卡 -->
+          </div>
+        </div>
+
+        <!-- 互動區塊 2：A4 列印學習單即時預覽（列印時自動鋪滿整張 A4） -->
+        <div class="space-y-2">
+          <div class="no-print flex items-center justify-between px-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
+              📄 A4 學習單即時預覽（所見即所得，點擊左側綠色按鈕即可列印或存為 PDF）
+            </span>
+          </div>
+
+          <div id="printSheetArea" class="print-container bg-white rounded-2xl border border-slate-300 p-6 sm:p-10 shadow-sm space-y-6">
+            <!-- 由 JS 動態渲染完整 A4 練習單內容 -->
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 內建繁體漢字部件與形近字資料庫（對齊《當代中文課程》）
+    // =========================================================================
+    const CHAR_DB = {
+      "請": { pinyin: "qǐng", zhuyin: "ㄑㄧㄥˇ", radical: "言部", structure: "左右結構", formula: "訁（言字旁，說話禮貌） + 青（聲旁） = 請", word: "請問、請進" },
+      "清": { pinyin: "qīng", zhuyin: "ㄑㄧㄥ", radical: "水部", structure: "左右結構", formula: "氵（三點水，水很乾淨） + 青（聲旁） = 清", word: "清楚、清水" },
+      "晴": { pinyin: "qíng", zhuyin: "ㄑㄧㄥˊ", radical: "日部", structure: "左右結構", formula: "日（太陽出來了） + 青（聲旁） = 晴", word: "晴天、放晴" },
+      "情": { pinyin: "qíng", zhuyin: "ㄑㄧㄥˊ", radical: "心部", structure: "左右結構", formula: "忄（豎心旁，內心感受） + 青（聲旁） = 情", word: "事情、心情" },
+
+      "買": { pinyin: "mǎi", zhuyin: "ㄇㄞˇ", radical: "貝部", structure: "上下結構", formula: "罒（網/覆蓋） + 貝（古代貨幣） = 買（花錢收入）", word: "買東西、買菜" },
+      "賣": { pinyin: "mài", zhuyin: "ㄇㄞˋ", radical: "貝部", structure: "上下結構", formula: "士（出，東西出去） + 買 = 賣（把東西售出）", word: "賣衣服、外賣" },
+      "貴": { pinyin: "guì", zhuyin: "ㄍㄨㄟˋ", radical: "貝部", structure: "上下結構", formula: "中（雙手捧物） + 一 + 貝（錢幣） = 貴", word: "太貴、貴姓" },
+
+      "喝": { pinyin: "hē", zhuyin: "ㄏㄜ", radical: "口部", structure: "左右結構", formula: "口（用嘴巴喝） + 曷（聲旁） = 喝", word: "喝咖啡、喝水" },
+      "渴": { pinyin: "kě", zhuyin: "ㄎㄜˇ", radical: "水部", structure: "左右結構", formula: "氵（三點水，身體缺水） + 曷（聲旁） = 渴", word: "口渴、很渴" },
+      "飯": { pinyin: "fàn", zhuyin: "ㄈㄢˋ", radical: "食部", structure: "左右結構", formula: "飠（食字旁，食物） + 反（聲旁） = 飯", word: "吃飯、炒飯" },
+      "飲": { pinyin: "yǐn", zhuyin: "ㄧㄣˇ", radical: "食部", structure: "左右結構", formula: "飠（食字旁，飲食） + 欠（張口喝） = 飲", word: "飲料、飲食" },
+
+      "快": { pinyin: "kuài", zhuyin: "ㄎㄨㄞˋ", radical: "心部", structure: "左右結構", formula: "忄（豎心旁，心情愉快/敏捷） + 夬 = 快", word: "很快、快樂" },
+      "塊": { pinyin: "kuài", zhuyin: "ㄎㄨㄞˋ", radical: "土部", structure: "左右結構", formula: "土（提土旁，土塊/量詞） + 鬼 = 塊", word: "一百塊、一塊蛋糕" },
+      "冷": { pinyin: "lěng", zhuyin: "ㄌㄥˇ", radical: "冫部", structure: "左右結構", formula: "冫（兩點水，代表冰寒） + 令 = 冷", word: "很冷、冷氣" },
+      "涼": { pinyin: "liáng", zhuyin: "ㄌㄧㄤˊ", radical: "水部", structure: "左右結構", formula: "氵（三點水，微寒清爽） + 京 = 涼", word: "涼快、著涼" },
+
+      "休": { pinyin: "xiū", zhuyin: "ㄒㄧㄡ", radical: "人部", structure: "左右結構", formula: "亻（單人旁） + 木（人靠在樹旁） = 休", word: "休息、午休" },
+      "體": { pinyin: "tǐ", zhuyin: "ㄊㄧˇ", radical: "骨部", structure: "左右結構", formula: "骨（骨骼） + 豊（豐富完整） = 體", word: "身體、體育" },
+      "住": { pinyin: "zhù", zhuyin: "ㄓㄨˋ", radical: "人部", structure: "左右結構", formula: "亻（單人旁，人居住） + 主（停留） = 住", word: "住在台北、住宿" },
+      "往": { pinyin: "wǎng", zhuyin: "ㄨㄤˇ", radical: "彳部", structure: "左右結構", formula: "彳（雙人旁，行走道路） + 主 = 往", word: "往前走、來往" },
+
+      "己": { pinyin: "jǐ", zhuyin: "ㄐㄧˇ", radical: "己部", structure: "獨體字", formula: "己（左邊完全開口，不封口） = 自己", word: "自己、知己" },
+      "已": { pinyin: "yǐ", zhuyin: "ㄧˇ", radical: "己部", structure: "獨體字", formula: "已（左邊半封口，出頭一半） = 已經", word: "已經、而已" },
+      "問": { pinyin: "wèn", zhuyin: "ㄨㄣˋ", radical: "口部", structure: "半包圍結構", formula: "門（門框） + 口（在門口開口發問） = 問", word: "問題、請問" },
+      "間": { pinyin: "jiān", zhuyin: "ㄐㄧㄢ", radical: "門部", structure: "半包圍結構", formula: "門（門縫） + 日（陽光從門縫照入） = 間", word: "房間、時間" }
+    };
+
+    const PRESET_GROUPS = [
+      {
+        id: "qing-family",
+        label: "組 1：聲旁「青」家族（請/清/晴/情）",
+        chars: "請清晴情",
+        title: "漢字部件辨析與書寫練習單：聲旁「青」家族",
+        quizzes: [
+          { sentence: "今天天氣真好，是個大（ ）天，我們去爬山吧！", options: "請 / 清 / 晴 / 情", answer: "晴" },
+          { sentence: "（ ）問，捷運站怎麼走？", options: "請 / 清 / 晴 / 情", answer: "請" },
+          { sentence: "老師說得很（ ）楚，大家都聽懂了。", options: "請 / 清 / 晴 / 情", answer: "清" },
+          { sentence: "我今天心（ ）很好，因為考試考得不錯。", options: "請 / 清 / 晴 / 情", answer: "情" }
+        ]
+      },
+      {
+        id: "buy-sell",
+        label: "組 2：「貝」部交易組（買/賣/貴）",
+        chars: "買賣貴",
+        title: "漢字部件辨析與書寫練習單：「貝」部交易詞彙",
+        quizzes: [
+          { sentence: "我想去超市（ ）一點水果跟牛奶。", options: "買 / 賣 / 貴", answer: "買" },
+          { sentence: "這家台灣小吃店（ ）的牛肉麵非常有名。", options: "買 / 賣 / 貴", answer: "賣" },
+          { sentence: "這件衣服三千塊，太（ ）了，有沒有便宜一點的？", options: "買 / 賣 / 貴", answer: "貴" }
+        ]
+      },
+      {
+        id: "drink-thirsty",
+        label: "組 3：飲食與生理（喝/渴/飯/飲）",
+        chars: "喝渴飯飲",
+        title: "漢字部件辨析與書寫練習單：飲食與「口／水／食」部首",
+        quizzes: [
+          { sentence: "我跑完步以後覺得很（ ），想（ ）一杯冰水。", options: "喝 / 渴 / 飯 / 飲", answer: "渴；喝" },
+          { sentence: "中午我們一起去學校餐廳吃（ ）吧！", options: "喝 / 渴 / 飯 / 飲", answer: "飯" },
+          { sentence: "台灣便利商店裡有各種茶跟果汁（ ）料。", options: "喝 / 渴 / 飯 / 飲", answer: "飲" }
+        ]
+      },
+      {
+        id: "fast-money",
+        label: "組 4：形聲偏旁辨析（快/塊/冷/涼）",
+        chars: "快塊冷涼",
+        title: "漢字部件辨析與書寫練習單：心・土・水偏旁辨析",
+        quizzes: [
+          { sentence: "坐高鐵去台南又（ ）又方便。", options: "快 / 塊 / 冷 / 涼", answer: "快" },
+          { sentence: "一碗牛肉麵一百八十（ ）錢。", options: "快 / 塊 / 冷 / 涼", answer: "塊" },
+          { sentence: "秋天的晚上風吹起來很（ ）快，不會太（ ）。", options: "快 / 塊 / 冷 / 涼", answer: "涼；冷" }
+        ]
+      },
+      {
+        id: "person-body",
+        label: "組 5：人部與形近字（休/體/住/往）",
+        chars: "休體住往",
+        title: "漢字部件辨析與書寫練習單：單人旁與雙人旁辨析",
+        quizzes: [
+          { sentence: "你感冒發燒了，應該在家多（ ）息，照顧好身（ ）。", options: "休 / 體 / 住 / 往", answer: "休；體" },
+          { sentence: "我現在（ ）在學校附近的學生宿舍。", options: "休 / 體 / 住 / 往", answer: "住" },
+          { sentence: "從這裡（ ）前一直走，過了紅綠燈就到了。", options: "休 / 體 / 住 / 往", answer: "往" }
+        ]
+      },
+      {
+        id: "self-door",
+        label: "組 6：開口與門框組（己/已/問/間）",
+        chars: "己已問間",
+        title: "漢字部件辨析與書寫練習單：筆畫細節與「門」字框",
+        quizzes: [
+          { sentence: "我（ ）經買好明天去高雄的高鐵票了。", options: "己 / 已 / 問 / 間", answer: "已" },
+          { sentence: "這個週末我想自（ ）在家看書、聽音樂。", options: "己 / 已 / 問 / 間", answer: "己" },
+          { sentence: "如果語法有（ ）題，下課時（ ）可以來辦公室找老師。", options: "己 / 已 / 問 / 間", answer: "問；間" }
+        ]
+      }
+    ];
+
+    // 目前工作狀態
+    let currentCharConfigs = [];
+    let currentQuizzes = [];
+    let writerInstances = {};
+
+    function renderPresetBar() {
+      const bar = document.getElementById("presetGroupBar");
+      bar.innerHTML = PRESET_GROUPS.map(g => `
+        <button onclick="loadPresetGroup('${g.id}')"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+          ${g.label}
+        </button>
+      `).join("");
+    }
+
+    function extractUniqueHanzi(str) {
+      const matches = str.match(/[\u4e00-\u9fff]/g) || [];
+      const unique = [];
+      for (const ch of matches) {
+        if (!unique.includes(ch)) {
+          unique.push(ch);
+        }
+        if (unique.length >= 6) break;
+      }
+      return unique;
+    }
+
+    function buildDefaultConfigForChar(ch) {
+      const found = CHAR_DB[ch];
+      if (found) {
+        return {
+          char: ch,
+          pinyin: found.pinyin,
+          zhuyin: found.zhuyin,
+          radical: found.radical,
+          structure: found.structure,
+          formula: found.formula,
+          word: found.word
+        };
+      }
+      return {
+        char: ch,
+        pinyin: "pīnyīn",
+        zhuyin: "ㄓㄨˋ ㄧㄣ",
+        radical: "自訂部首",
+        structure: "漢字結構",
+        formula: `偏旁部首 + 聲旁部件 = ${ch}（可在此直接修改拆解說明）`,
+        word: `${ch}字詞組`
+      };
+    }
+
+    function loadPresetGroup(groupId) {
+      const group = PRESET_GROUPS.find(g => g.id === groupId);
+      if (!group) return;
+      document.getElementById("targetCharsInput").value = group.chars;
+      document.getElementById("worksheetTitleInput").value = group.title;
+
+      const chars = extractUniqueHanzi(group.chars);
+      currentCharConfigs = chars.map(ch => buildDefaultConfigForChar(ch));
+      currentQuizzes = group.quizzes.map(q => ({ ...q }));
+
+      renderInteractiveWriters();
+      renderQuizEditor();
+      renderWorksheetPreview();
+    }
+
+    function handleCharsChange() {
+      const raw = document.getElementById("targetCharsInput").value;
+      const chars = extractUniqueHanzi(raw);
+
+      // 保留已編輯過的設定，新增未出現過的字
+      const oldMap = {};
+      currentCharConfigs.forEach(item => { oldMap[item.char] = item; });
+      currentCharConfigs = chars.map(ch => oldMap[ch] || buildDefaultConfigForChar(ch));
+
+      // 若是自訂新字組且目前沒有對應題目，自動生成基礎選填題
+      if (chars.length > 0) {
+        const optStr = chars.join(" / ");
+        currentQuizzes = chars.map(ch => {
+          const info = oldMap[ch] || buildDefaultConfigForChar(ch);
+          const sampleWord = info.word.split("、")[0] || ch;
+          const masked = sampleWord.includes(ch)
+            ? sampleWord.replace(ch, "（ ）")
+            : `請選出正確的漢字：（ ）〔提示：${info.pinyin}〕`;
+          return {
+            sentence: `詞語辨析練習：${masked}`,
+            options: optStr,
+            answer: ch
+          };
+        });
+      } else {
+        currentQuizzes = [];
+      }
+
+      renderInteractiveWriters();
+      renderQuizEditor();
+      renderWorksheetPreview();
+    }
+
+    // =========================================================================
+    // 2. 渲染 Hanzi Writer 動態筆順卡片與部件公式編輯器
+    // =========================================================================
+    function renderInteractiveWriters() {
+      const grid = document.getElementById("hanziInteractiveGrid");
+      writerInstances = {};
+
+      if (currentCharConfigs.length === 0) {
+        grid.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-slate-400">請在左側輸入至少 1 個繁體漢字以啟用筆順演示與部件拆解。</div>`;
+        return;
+      }
+
+      grid.innerHTML = currentCharConfigs.map((item, idx) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col gap-3">
+          <div class="flex items-start gap-3.5">
+            <!-- Hanzi Writer 畫布容器 -->
+            <div class="shrink-0">
+              <div id="hw-target-${idx}" class="grid-tianzige rounded-lg overflow-hidden shadow-2xs" style="width:116px; height:116px;"></div>
+              <div class="flex gap-1 mt-1.5">
+                <button onclick="animateSingleWriter(${idx})"
+                        class="flex-1 py-1 px-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-medium transition cursor-pointer">
+                  ▶ 演示
+                </button>
+                <button onclick="quizSingleWriter(${idx})"
+                        class="flex-1 py-1 px-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-medium transition cursor-pointer">
+                  ✍️ 測驗
+                </button>
+              </div>
+            </div>
+
+            <!-- 右側部件與標音可編輯欄位 -->
+            <div class="flex-1 space-y-2 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-lg font-bold text-slate-900">${item.char}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  ${item.radical} · ${item.structure}
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5">
+                <input type="text" value="${escapeHtml(item.pinyin)}"
+                       oninput="updateCharField(${idx}, 'pinyin', this.value)"
+                       placeholder="漢語拼音"
+                       class="px-2 py-1 rounded text-xs font-mono bg-white border border-slate-200 focus:outline-none focus:border-emerald-500" />
+                <input type="text" value="${escapeHtml(item.zhuyin)}"
+                       oninput="updateCharField(${idx}, 'zhuyin', this.value)"
+                       placeholder="注音符號"
+                       class="px-2 py-1 rounded text-xs bg-white border border-slate-200 focus:outline-none focus:border-emerald-500" />
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">部件加減法公式（同步印於學習單）</label>
+                <input type="text" value="${escapeHtml(item.formula)}"
+                       oninput="updateCharField(${idx}, 'formula', this.value)"
+                       class="w-full px-2 py-1 rounded text-xs bg-white border border-slate-200 focus:outline-none focus:border-emerald-500" />
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">常見詞組搭配</label>
+                <input type="text" value="${escapeHtml(item.word)}"
+                       oninput="updateCharField(${idx}, 'word', this.value)"
+                       class="w-full px-2 py-1 rounded text-xs bg-white border border-slate-200 focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      // 初始化每個 HanziWriter 實例
+      currentCharConfigs.forEach((item, idx) => {
+        const containerId = `hw-target-${idx}`;
+        const el = document.getElementById(containerId);
+        if (!el || typeof HanziWriter === "undefined") return;
+
+        try {
+          writerInstances[idx] = HanziWriter.create(containerId, item.char, {
+            width: 116,
+            height: 116,
+            padding: 6,
+            showOutline: true,
+            strokeAnimationSpeed: 1.1,
+            delayBetweenStrokes: 180,
+            strokeColor: "#0F172A",
+            radicalColor: "#4F46E5",
+            outlineColor: "#CBD5E1",
+            drawingColor: "#059669",
+            onLoadCharDataError: () => {
+              el.innerHTML = `<div class="w-full h-full flex items-center justify-center hanzi-glyph text-5xl text-slate-800">${item.char}</div>`;
+            }
+          });
+        } catch (err) {
+          el.innerHTML = `<div class="w-full h-full flex items-center justify-center hanzi-glyph text-5xl text-slate-800">${item.char}</div>`;
+        }
+      });
+    }
+
+    function animateSingleWriter(idx) {
+      if (writerInstances[idx]) {
+        writerInstances[idx].animateCharacter();
+      }
+    }
+
+    function quizSingleWriter(idx) {
+      if (writerInstances[idx]) {
+        writerInstances[idx].quiz();
+      }
+    }
+
+    function animateAllWriters() {
+      Object.values(writerInstances).forEach(w => {
+        if (w && typeof w.animateCharacter === "function") {
+          w.animateCharacter();
+        }
+      });
+    }
+
+    function updateCharField(idx, field, value) {
+      if (currentCharConfigs[idx]) {
+        currentCharConfigs[idx][field] = value;
+        renderWorksheetPreview();
+      }
+    }
+
+    // =========================================================================
+    // 3. 形近字找碴練習題編輯器
+    // =========================================================================
+    function renderQuizEditor() {
+      const list = document.getElementById("quizEditorList");
+      if (currentQuizzes.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 py-2">尚無練習題，可點擊上方「+ 新增一題」。</p>`;
+        return;
+      }
+
+      list.innerHTML = currentQuizzes.map((q, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-600">第 ${idx + 1} 題</span>
+            <button onclick="removeQuizRow(${idx})" class="text-[11px] text-rose-500 hover:text-rose-700 cursor-pointer">刪除</button>
+          </div>
+          <input type="text" value="${escapeHtml(q.sentence)}"
+                 oninput="updateQuizField(${idx}, 'sentence', this.value)"
+                 placeholder="輸入包含（ ）的題幹句子"
+                 class="w-full px-2.5 py-1 rounded text-xs bg-white border border-slate-200 focus:outline-none focus:border-emerald-500" />
+          <div class="grid grid-cols-2 gap-1.5">
+            <input type="text" value="${escapeHtml(q.options)}"
+                   oninput="updateQuizField(${idx}, 'options', this.value)"
+                   placeholder="選項（如：請 / 清 / 晴）"
+                   class="px-2 py-1 rounded text-[11px] bg-white border border-slate-200 focus:outline-none focus:border-emerald-500" />
+            <input type="text" value="${escapeHtml(q.answer)}"
+                   oninput="updateQuizField(${idx}, 'answer', this.value)"
+                   placeholder="正確答案"
+                   class="px-2 py-1 rounded text-[11px] bg-white border border-slate-200 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function updateQuizField(idx, field, value) {
+      if (currentQuizzes[idx]) {
+        currentQuizzes[idx][field] = value;
+        renderWorksheetPreview();
+      }
+    }
+
+    function addCustomQuizRow() {
+      const optStr = currentCharConfigs.map(c => c.char).join(" / ");
+      currentQuizzes.push({
+        sentence: "請在括號內填入正確的形近字：（ ）。",
+        options: optStr || "字A / 字B",
+        answer: currentCharConfigs[0]?.char || ""
+      });
+      renderQuizEditor();
+      renderWorksheetPreview();
+    }
+
+    function removeQuizRow(idx) {
+      currentQuizzes.splice(idx, 1);
+      renderQuizEditor();
+      renderWorksheetPreview();
+    }
+
+    // =========================================================================
+    // 4. 渲染 A4 列印學習單即時預覽
+    // =========================================================================
+    function renderWorksheetPreview() {
+      const area = document.getElementById("printSheetArea");
+      const title = document.getElementById("worksheetTitleInput").value.trim() || "漢字部件與筆順練習單";
+      const phoneticMode = document.getElementById("phoneticMode").value;
+      const gridClass = document.getElementById("gridType").value;
+      const traceCount = parseInt(document.getElementById("traceCount").value, 10);
+      const blankCount = parseInt(document.getElementById("blankCount").value, 10);
+      const showFormula = document.getElementById("includeFormulaCheck").checked;
+      const showQuiz = document.getElementById("includeQuizCheck").checked;
+      const showAnswer = document.getElementById("includeAnswerCheck").checked;
+
+      // 標音顯示輔助
+      const formatPhonetic = (item) => {
+        if (phoneticMode === "pinyin") return `<span class="font-mono text-xs text-slate-700">${escapeHtml(item.pinyin)}</span>`;
+        if (phoneticMode === "zhuyin") return `<span class="text-xs text-slate-700">${escapeHtml(item.zhuyin)}</span>`;
+        if (phoneticMode === "both") return `<span class="font-mono text-xs text-slate-700">${escapeHtml(item.pinyin)}</span> <span class="text-xs text-slate-500">(${escapeHtml(item.zhuyin)})</span>`;
+        return `<span class="text-xs text-slate-400">標音：_________</span>`;
+      };
+
+      // 第一部分：部件加減法公式
+      const formulaHtml = showFormula && currentCharConfigs.length > 0 ? `
+        <div class="print-avoid-break space-y-2">
+          <h3 class="text-sm font-bold text-slate-900 border-b border-slate-300 pb-1">
+            一、漢字部件加減法拆解（Component Decomposition）
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${currentCharConfigs.map(item => `
+              <div class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-300 bg-slate-50/70">
+                <div class="w-10 h-10 rounded bg-white border border-slate-300 flex items-center justify-center hanzi-glyph text-2xl font-bold text-slate-900 shrink-0">
+                  ${item.char}
+                </div>
+                <div class="text-xs leading-snug">
+                  <div class="font-bold text-slate-900">${escapeHtml(item.formula)}</div>
+                  <div class="text-[11px] text-slate-600 mt-0.5">
+                    部首：${escapeHtml(item.radical)} ｜ 詞組：${escapeHtml(item.word)}
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      // 第二部分：田字格／米字格描紅與臨寫格
+      const writingRowsHtml = currentCharConfigs.length > 0 ? `
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 border-b border-slate-300 pb-1">
+            ${showFormula ? "二" : "一"}、漢字筆順描紅與書寫練習（先描灰色範字，再於空格獨立書寫）
+          </h3>
+          <div class="space-y-3">
+            ${currentCharConfigs.map(item => {
+              // 示範標準字格（深色）
+              const modelBox = `
+                <div class="${gridClass} flex items-center justify-center shrink-0" style="width:54px; height:54px;">
+                  <span class="hanzi-glyph text-[38px] text-slate-900">${item.char}</span>
+                </div>
+              `;
+              // 灰色描紅格
+              let traceBoxes = "";
+              for (let i = 0; i < traceCount; i++) {
+                traceBoxes += `
+                  <div class="${gridClass} flex items-center justify-center shrink-0" style="width:54px; height:54px;">
+                    <span class="hanzi-glyph text-[38px] text-slate-300">${item.char}</span>
+                  </div>
+                `;
+              }
+              // 空白臨寫格
+              let blankBoxes = "";
+              for (let i = 0; i < blankCount; i++) {
+                blankBoxes += `
+                  <div class="${gridClass} shrink-0" style="width:54px; height:54px;"></div>
+                `;
+              }
+
+              return `
+                <div class="print-avoid-break border border-slate-200 rounded-xl p-2.5 bg-white">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-slate-900">目標字：【${item.char}】</span>
+                      ${formatPhonetic(item)}
+                    </div>
+                    <div class="text-[11px] text-slate-600">
+                      結構：${escapeHtml(item.structure)} ｜ 部首：${escapeHtml(item.radical)} ｜ 詞語：${escapeHtml(item.word)}
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${modelBox}
+                    ${traceBoxes}
+                    ${blankBoxes}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      // 第三部分：形近字大家來找碴（語境選字填空）
+      const sectionNum = (showFormula ? 2 : 1) + 1;
+      const cnNums = ["一", "二", "三", "四"];
+      const quizHtml = showQuiz && currentQuizzes.length > 0 ? `
+        <div class="print-avoid-break space-y-2.5 pt-1">
+          <h3 class="text-sm font-bold text-slate-900 border-b border-slate-300 pb-1">
+            ${cnNums[sectionNum - 1] || "三"}、形近字「大家來找碴」語境辨析（請選出正確的字填入括號內）
+          </h3>
+          <div class="space-y-2 text-xs sm:text-[13px] text-slate-800">
+            ${currentQuizzes.map((q, idx) => `
+              <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <div>
+                  <span class="font-bold mr-1">${idx + 1}.</span>
+                  <span>${escapeHtml(q.sentence)}</span>
+                </div>
+                <div class="text-xs font-medium text-slate-600 shrink-0 bg-white px-2 py-0.5 rounded border border-slate-200">
+                  選項：[ ${escapeHtml(q.options)} ]
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      // 教師參考解答區塊
+      const answerHtml = showAnswer && showQuiz && currentQuizzes.length > 0 ? `
+        <div class="print-avoid-break mt-4 pt-3 border-t-2 border-dashed border-slate-300 text-xs text-slate-600">
+          <strong>【教師參考解答】</strong>
+          ${currentQuizzes.map((q, idx) => `(${idx + 1}) ${escapeHtml(q.answer)}`).join(" ｜ ")}
+        </div>
+      ` : "";
+
+      area.innerHTML = `
+        <!-- 學習單標頭 -->
+        <div class="border-b-2 border-slate-800 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">${escapeHtml(title)}</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              華語文漢字教學工作單 · 觀察偏旁意義，分辨形近字差異
+            </p>
+          </div>
+          <div class="text-xs text-slate-700 space-y-1 shrink-0">
+            <div>姓名：____________________</div>
+            <div>日期：______ 年 ____ 月 ____ 日</div>
+          </div>
+        </div>
+
+        ${formulaHtml}
+        ${writingRowsHtml}
+        ${quizHtml}
+        ${answerHtml}
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // 頁面載入後預設載入第一組「青」家族範例
+    window.addEventListener("DOMContentLoaded", () => {
+      renderPresetBar();
+      loadPresetGroup("qing-family");
+    });
+  </script>
+</body>
+</html>
