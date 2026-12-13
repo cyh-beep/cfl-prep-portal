@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工具 03｜生詞／語法示意表徵圖／影片生成器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    textarea::-webkit-scrollbar, pre::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-mono text-xs font-bold shadow-sm">
+          TOOL #03
+        </span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            生詞／語法示意表徵圖／影片生成器
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            Visual Representation Evaluator &amp; Prompt Builder · 《當代中文課程》第二冊 L1–L5 語法庫
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono bg-indigo-50 text-indigo-700 border border-indigo-100">
+          HTML · GitHub Pages
+        </span>
+        <a href="../" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          返回備課中樞
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+
+    <!-- 《當代中文課程》第二冊 L1-L5 語法例句快捷測試列 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2 text-xs text-slate-700">
+          <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">當代第二冊 L1–L5 題庫</span>
+          <span>點選下方課本語法點，系統將自動診斷「適合靜態圖 / 短影片 / 不適合純圖」並生成繪圖與影片指令：</span>
+        </div>
+        <select id="lessonFilter" onchange="renderPresetButtons()" class="px-2.5 py-1 rounded-lg text-xs border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none">
+          <option value="all">顯示全部（L1–L5 共 8 例）</option>
+          <option value="L1">第二冊 L1（離、V起來）</option>
+          <option value="L2">第二冊 L2（越來越、一...就...）</option>
+          <option value="L3">第二冊 L3（被字句、對...來說）</option>
+          <option value="L4">第二冊 L4（把字句、複合趨向補語）</option>
+          <option value="L5">第二冊 L5（差一點、又...又...）</option>
+        </select>
+      </div>
+      <div id="presetButtonsContainer" class="flex flex-wrap gap-2">
+        <!-- 由 JS 動態渲染 L1-L5 範例按鈕 -->
+      </div>
+    </section>
+
+    <!-- 主工作區：左側輸入與即時視覺適配診斷 / 右側雙重 Prompt 輸出 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側：語法點輸入與適配診斷儀表 (5 欄) -->
+      <section class="lg:col-span-5 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm">
+          <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">1. 輸入語法點／生詞與示範例句</h2>
+            <button onclick="resetForm()" class="text-xs text-slate-400 hover:text-slate-600 underline cursor-pointer">
+              清空重填
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="grammarInput" class="block text-xs font-bold text-slate-700 mb-1">
+                語法點或目標生詞 <span class="text-rose-500">*</span>
+              </label>
+              <input id="grammarInput" type="text" placeholder="例如：把 + O + V + 進來/出去"
+                     oninput="runEvaluation()"
+                     class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
+            </div>
+            <div>
+              <label for="sourceInput" class="block text-xs font-bold text-slate-700 mb-1">
+                教材來源（冊課）
+              </label>
+              <input id="sourceInput" type="text" value="當代中文課程第二冊 L4"
+                     oninput="runEvaluation()"
+                     class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
+            </div>
+          </div>
+
+          <div>
+            <label for="sentenceInput" class="block text-xs font-bold text-slate-700 mb-1">
+              課本或自編例句 <span class="text-rose-500">*</span>
+            </label>
+            <textarea id="sentenceInput" rows="2" placeholder="輸入要視覺化的例句，例如：外面下雨了，他把腳踏車搬進房間裡來了。"
+                      oninput="runEvaluation()"
+                      class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"></textarea>
+          </div>
+
+          <div>
+            <label for="artStyleSelect" class="block text-xs font-bold text-slate-700 mb-1">
+              視覺呈現風格偏好
+            </label>
+            <select id="artStyleSelect" onchange="runEvaluation()"
+                    class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-white focus:outline-none focus:border-indigo-600">
+              <option value="Clean 2D flat educational illustration, warm Taiwanese daily life aesthetic, clear character expressions, minimalist background, no text inside image" selected>簡潔教學扁平插畫（無雜訊背景、表情動作明確）</option>
+              <option value="Realistic lifestyle photography in modern Taipei Taiwan, natural daylight, shallow depth of field, clear focal action, no text overlay">台灣日常生活寫實攝影風格（自然光、真實情境）</option>
+              <option value="Two-panel side-by-side comic comparison (Left: Before / Right: After), clean line art, clear visual contrast, no speech bubbles or text">雙格對比示意圖（左：變化前 / 右：變化後對照）</option>
+              <option value="3D isometric cutaway educational diagram, soft studio lighting, clear spatial orientation, no text labels">3D 等距空間視角示意圖（適合方位、距離與位移）</option>
+            </select>
+          </div>
+
+          <button onclick="runEvaluation()"
+                  class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            重新診斷並更新視覺生成指令
+          </button>
+        </div>
+
+        <!-- 即時視覺適配度診斷卡 -->
+        <div id="diagnosisCard" class="bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">2. 視覺適配度即時診斷</span>
+            <span id="verdictBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+              診斷中...
+            </span>
+          </div>
+          <h3 id="verdictTitle" class="text-base font-bold text-slate-900"></h3>
+          <p id="verdictReason" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700">
+            <span class="font-bold text-slate-900">課堂構圖關鍵點：</span>
+            <span id="visualKeyPoint"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側：雙模式 Prompt 輸出區 (7 欄) -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- 輸出卡片 1：可直接貼入生圖／生影片 AI 的純視覺 Prompt -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5 mb-3.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">直接生圖／生影片用</span>
+                <h2 class="text-base font-bold text-slate-900">方案 A：AI 繪圖／短影片生成 Prompt</h2>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                已自動加入「無亂碼文字（No text in image）」與「明確視角方向」限制，可直接貼入生圖或生影片工具
+              </p>
+            </div>
+            <button id="copyDirectBtn" onclick="copyText('directVisualPrompt', 'copyDirectBtn', '複製視覺 Prompt')"
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shrink-0 cursor-pointer">
+              <span>複製視覺 Prompt</span>
+            </button>
+          </div>
+
+          <textarea id="directVisualPrompt" rows="7" readonly
+                    class="w-full p-3.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs sm:text-[13px] leading-relaxed border border-slate-800 focus:outline-none"></textarea>
+
+          <!-- 外部生圖／生影片工具快捷列 -->
+          <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">貼上執行（生圖 / 短影片）：</span>
+            <div class="flex flex-wrap gap-1.5">
+              <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Gemini 生圖 ↗
+              </a>
+              <a href="https://labs.google/fx/tools/whisk" target="_blank" rel="noopener noreferrer"
+                 class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Google Whisk ↗
+              </a>
+              <a href="https://www.bing.com/images/create" target="_blank" rel="noopener noreferrer"
+                 class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Bing Image Creator ↗
+              </a>
+              <a href="https://klingai.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+                可靈 Kling 短影片 ↗
+              </a>
+              <a href="https://runwayml.com/" target="_blank" rel="noopener noreferrer"
+                 class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+                Runway 影片 ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 輸出卡片 2：貼給 LLM 進行教學適配度深度評估與腳本生成的 Prompt -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5 mb-3.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">AI 深度診斷與腳本用</span>
+                <h2 class="text-base font-bold text-slate-900">方案 B：LLM 語法視覺化評估與提問設計 Prompt</h2>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                讓 Gemini / ChatGPT 先判讀此例句適合圖片或影片，再輸出精修提示詞與課堂引導問句
+              </p>
+            </div>
+            <button id="copyLlmBtn" onclick="copyText('llmEvaluatorPrompt', 'copyLlmBtn', '複製評估 Prompt')"
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition shrink-0 cursor-pointer">
+              <span>複製評估 Prompt</span>
+            </button>
+          </div>
+
+          <textarea id="llmEvaluatorPrompt" rows="9" readonly
+                    class="w-full p-3.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs leading-relaxed border border-slate-800 focus:outline-none"></textarea>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- 底部教學示範：當代第二冊 L1-L5 雙案例對照（靜態示意圖 vs. 動態短影片） -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">《當代中文課程》第二冊 L1–L5 視覺化雙案例示範（靜態圖 vs. 動態影片）</h3>
+          <p class="text-xs text-slate-500 mt-0.5">以下精選兩組第二冊典型語法，展示為何不同語法功能需要分別採用「靜態示意圖」與「動態短影片」：</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 案例一：適合靜態示意圖 -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-sky-100 text-sky-800">案例 1｜適合：靜態示意圖（Image）</span>
+              <span class="text-xs font-mono text-slate-500">當代第二冊 L1</span>
+            </div>
+            <div class="text-sm font-bold text-slate-900">語法點：A 離 B + 很近／很遠（空間距離比較）</div>
+            <div class="text-xs text-slate-700 bg-white px-3 py-2 rounded-lg border border-slate-200">
+              <strong>課本例句：</strong>「我家離捷運站很近，可是離學校很遠。」
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <strong>適配判斷理由：</strong>空間距離是靜態的相對位置關係，不需要時間推移。一張「俯視社區地圖示意圖」（左邊房子緊鄰捷運站出口、右邊遠方畫一條長路通往學校）就能讓學生在 2 秒內看懂「離…近／遠」的語義。
+            </p>
+          </div>
+          <button onclick="loadPresetById('L1-distance')" class="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 transition cursor-pointer">
+            載入此案例並查看完整繪圖 Prompt ↑
+          </button>
+        </div>
+
+        <!-- 案例二：適合動態短影片 -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-800">案例 2｜適合：動態短影片（Short Video）</span>
+              <span class="text-xs font-mono text-slate-500">當代第二冊 L4</span>
+            </div>
+            <div class="text-sm font-bold text-slate-900">語法點：把字句 + 複合趨向補語（V + 進來／出去）</div>
+            <div class="text-xs text-slate-700 bg-white px-3 py-2 rounded-lg border border-slate-200">
+              <strong>課本例句：</strong>「外面下雨了，他把腳踏車搬進房間裡來了。」
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <strong>適配判斷理由：</strong>趨向補語「進…來」同時包含「動作方向（由外向內）」與「說話者視角（在房間裡面看）」。靜態照片很難區分「搬進來」與「搬進去」，但一段 4 秒的室內視角短影片（鏡頭從房間內拍向門口，人物將單車推入室內）能精準傳達位移方向。
+            </p>
+          </div>
+          <button onclick="loadPresetById('L4-directional')" class="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 transition cursor-pointer">
+            載入此案例並查看完整影片 Prompt ↑
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // 《當代中文課程》第二冊 L1-L5 內建語法例句庫
+    const BOOK2_PRESETS = [
+      {
+        id: "L1-distance",
+        lesson: "L1",
+        label: "L1｜離（空間距離）",
+        grammar: "A 離 B + 很近／很遠",
+        source: "當代中文課程第二冊 L1",
+        sentence: "我家離捷運站很近，可是離學校很遠。",
+        mediaType: "image",
+        verdictTitle: "高度適合「靜態示意圖（Static Image）」",
+        verdictReason: "「離」表達的是兩地之間的靜態空間距離，不涉及動作連續變化。透過俯視社區地圖或水平距離比例圖，學生一眼即可理解 A、B 兩點的遠近對比。",
+        keyPoint: "畫面中央偏左畫一棟台灣公寓與緊鄰的捷運站出口（極短步行距離），右側拉出一條長長的馬路通往遠方的學校建築，強化遠近對比。",
+        enPrompt: "Isometric educational map illustration of a Taiwanese neighborhood: on the left, a cozy apartment building right next to a Taipei MRT station entrance (very short distance); on the right, a long winding road leading far away to a university campus in the distance. Clean flat vector style, bright daylight, clear spatial contrast, no text, no labels, no numbers."
+      },
+      {
+        id: "L1-v-qilai",
+        lesson: "L1",
+        label: "L1｜V + 起來（感官評價）",
+        grammar: "S + V + 起來 + 很 + Vs",
+        source: "當代中文課程第二冊 L1",
+        sentence: "這件外套穿起來又輕又暖和。",
+        mediaType: "video",
+        verdictTitle: "適合「動態短影片（3–5 秒 Short Video）」",
+        verdictReason: "「穿起來」強調的是「執行動作後產生的主觀身體感受」，需要呈現「穿上動作 → 感受舒適」的因果反應，短影片比靜態照更能自然帶出體驗過程。",
+        keyPoint: "人物在微涼的戶外穿上輕量羽絨外套，拉上拉鍊後露出滿意溫暖的微笑，雙手輕鬆伸展顯示輕便感。",
+        enPrompt: "4-second lifestyle video clip: a young East Asian student standing outdoors on a breezy autumn morning puts on a stylish lightweight puffer jacket, zips it up, feels the warmth, and smiles comfortably while moving arms freely to show how light it is. Warm natural lighting, medium shot, smooth motion, no text overlay."
+      },
+      {
+        id: "L2-yuelaiyue",
+        lesson: "L2",
+        label: "L2｜越來越 + Vs（漸進變化）",
+        grammar: "S + 越來越 + Vs + 了",
+        source: "當代中文課程第二冊 L2",
+        sentence: "秋天到了，天氣越來越冷了。",
+        mediaType: "video",
+        verdictTitle: "高度適合「動態短影片 / 縮時變化（Short Video）」",
+        verdictReason: "「越來越」的核心語義是「程度隨時間推移而逐步加深」。動態短影片能透過連續變化（落葉變多、人物從穿短袖換成圍圍巾）完整呈現時間軸上的漸進感。",
+        keyPoint: "鏡頭平穩推進，展現公園背景從微風落葉轉為寒風吹起，主角從單穿長袖到緊緊裹上厚圍巾與大衣的連續變化。",
+        enPrompt: "5-second seamless time-lapse style educational video: a person standing on a Taipei tree-lined sidewalk as autumn turns colder. Wind blows fallen leaves across the frame, the lighting shifts to cool crisp overcast tones, and the person gradually bundles up from a light shirt into a thick coat and warm scarf, rubbing hands together. Clear visual progression, no text."
+      },
+      {
+        id: "L2-yi-jiu",
+        lesson: "L2",
+        label: "L2｜一…就…（緊接動作）",
+        grammar: "S + 一 + V1 + 就 + V2",
+        source: "當代中文課程第二冊 L2",
+        sentence: "他每天一回到家就累得躺在沙發上睡覺。",
+        mediaType: "video",
+        verdictTitle: "高度適合「動態短影片（Short Video）」",
+        verdictReason: "「一…就…」強調前後兩個動作幾乎零間隔的緊密銜接。4 秒一鏡到底的動作連貫畫面，能讓學生立刻捕捉「剛進門 → 立刻倒下睡著」的語法邏輯。",
+        keyPoint: "一鏡到底：主角推開家門、放下背包，甚至沒脫外套就直接倒在客廳沙發上閉眼睡著。",
+        enPrompt: "4-second continuous shot video: an exhausted young office worker opens the front door of a cozy Taiwanese apartment, drops their backpack by the entrance, and immediately collapses onto the living room sofa to fall asleep within seconds. Natural indoor warm lighting, clear sequential action, no text."
+      },
+      {
+        id: "L3-bei",
+        lesson: "L3",
+        label: "L3｜被字句（被動結果）",
+        grammar: "S（受事）+ 被 + O（施事）+ V + 補語",
+        source: "當代中文課程第二冊 L3",
+        sentence: "桌上的草莓蛋糕被弟弟吃完了。",
+        mediaType: "image",
+        verdictTitle: "適合「靜態情境圖（Static Image）」",
+        verdictReason: "此句焦點在於「蛋糕被吃完後的現場結果」與「施事者是誰」。一張充滿戲劇張力的單格情境圖（空盤子、草莓蒂、嘴角沾奶油一臉無辜的弟弟、旁邊驚訝的哥哥）即可完整傳達。",
+        keyPoint: "餐桌特寫：盤子裡只剩蛋糕碎屑與一顆草莓蒂，小男孩嘴角沾著鮮奶油一臉心虛，旁邊姐姐看著空盤子露出驚訝表情。",
+        enPrompt: "Expressive 2D educational illustration of a home dining room: on the table sits an empty dessert plate with only cake crumbs and a strawberry stem left. A little boy sits beside it with whipped cream on his cheek looking guilty, while his older sister stares at the empty plate in surprise. Clear storytelling composition, vibrant clean colors, no text."
+      },
+      {
+        id: "L3-abstract",
+        lesson: "L3",
+        label: "L3｜對…來說（抽象觀點）",
+        grammar: "對 + N／代詞 + 來說，...",
+        source: "當代中文課程第二冊 L3",
+        sentence: "對外國人來說，寫漢字比說中文難多了。",
+        mediaType: "caution",
+        verdictTitle: "較不適合純視覺示意（建議搭配語境對話氣泡）",
+        verdictReason: "「對…來說」屬於主觀觀點引介標記（Perspective Marker），抽象程度高，單靠無文字圖片容易讓學生誤以為只是在畫「寫字很難」。建議作為對話情境背景圖，搭配課堂口頭對比引導。",
+        keyPoint: "若仍需輔助配圖，可畫外國學生流利開心聊天（左）與面對方格紙皺眉苦思寫漢字（右）的雙格心理對照圖。",
+        enPrompt: "Two-panel split educational illustration of the same foreign student in Taiwan: left panel shows the student chatting happily and fluently with Taiwanese friends at a cafe; right panel shows the same student staring at traditional Chinese character grid paper with a puzzled, overwhelmed expression. Clean flat vector style, no text labels."
+      },
+      {
+        id: "L4-directional",
+        lesson: "L4",
+        label: "L4｜把字句＋搬進來（趨向位移）",
+        grammar: "S + 把 + O + V + 進／出 + 地方 + 來／去",
+        source: "當代中文課程第二冊 L4",
+        sentence: "外面下雨了，他把腳踏車搬進房間裡來了。",
+        mediaType: "video",
+        verdictTitle: "高度適合「動態短影片（Short Video）」",
+        verdictReason: "複合趨向補語「搬進…來」必須同時體現「由外向內的移動軌跡」與「說話者在室內的觀察視角」。靜態圖無法區分「進來」和「進去」，動態短影片則是最佳教具。",
+        keyPoint: "攝影機架設在房間內部朝門口拍攝（確立「來」的視角），窗外下著雨，主角推開門把腳踏車搬進室內。",
+        enPrompt: "4-second video shot from INSIDE a cozy Taiwanese apartment room looking toward the open front door: heavy rain is visible outside through the doorway, and a young man lifts and brings his bicycle from the rainy hallway INTO the room toward the camera. Clear indoor-perspective directional movement, realistic lighting, no text."
+      },
+      {
+        id: "L5-chayidian",
+        lesson: "L5",
+        label: "L5｜差一點（險些發生）",
+        grammar: "S + 差一點（兒）+ 就 + V + 了",
+        source: "當代中文課程第二冊 L5",
+        sentence: "他走路沒看路，差一點摔倒。",
+        mediaType: "video",
+        verdictTitle: "高度適合「動態短影片（Short Video）」",
+        verdictReason: "「差一點」描述的是「動作將要發生但最後一刻驚險避開」的瞬間動態過程，靜態照片容易被看成「正在跳舞」或「已經跌倒」，4 秒動態影片能精準呈現「滑一下 → 站穩鬆一口氣」。",
+        keyPoint: "主角低頭看手機走路，踩到地上一灘水滑了一下、雙手揮舞失去平衡，最後一刻抓穩旁邊欄杆站住並拍胸口鬆一口氣。",
+        enPrompt: "4-second dynamic educational video: a pedestrian walking on a city sidewalk while looking at a phone steps on a wet puddle, slips and loses balance for a split second with arms flailing, then catches their balance just in time without falling and sighs in relief. Clear action, safe comedic tone, no text."
+      }
+    ];
+
+    function renderPresetButtons() {
+      const filter = document.getElementById("lessonFilter").value;
+      const container = document.getElementById("presetButtonsContainer");
+      const list = filter === "all"
+        ? BOOK2_PRESETS
+        : BOOK2_PRESETS.filter(item => item.lesson === filter);
+
+      container.innerHTML = list.map(item => {
+        const badgeDot = item.mediaType === "video"
+          ? `<span class="w-2 h-2 rounded-full bg-rose-500"></span>`
+          : item.mediaType === "image"
+            ? `<span class="w-2 h-2 rounded-full bg-sky-500"></span>`
+            : `<span class="w-2 h-2 rounded-full bg-amber-500"></span>`;
+
+        return `
+          <button onclick="loadPresetById('${item.id}')"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+            ${badgeDot}
+            <span>${item.label}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function loadPresetById(id) {
+      const preset = BOOK2_PRESETS.find(p => p.id === id);
+      if (!preset) return;
+      document.getElementById("grammarInput").value = preset.grammar;
+      document.getElementById("sourceInput").value = preset.source;
+      document.getElementById("sentenceInput").value = preset.sentence;
+      runEvaluation(preset);
+    }
+
+    function resetForm() {
+      document.getElementById("grammarInput").value = "";
+      document.getElementById("sourceInput").value = "當代中文課程第二冊";
+      document.getElementById("sentenceInput").value = "";
+      runEvaluation();
+    }
+
+    function analyzeCustomSentence(grammar, sentence) {
+      const combined = `${grammar} ${sentence}`;
+
+      // 1. 檢查動態短影片特徵（趨向補語、漸進變化、緊接動作、險些發生、處置位移）
+      const videoRegex = /進來|進去|出來|出去|上來|上去|下來|下去|回來|回去|過來|過去|起來|越來越|漸漸|慢慢|一.{1,6}就|差一點|差點|突然|忽然|正在|把.{1,10}(放|拿|搬|送|丟|關|開|擦|洗)/;
+      if (videoRegex.test(combined)) {
+        return {
+          mediaType: "video",
+          verdictTitle: "推薦使用「動態短影片（3–5 秒 Short Video）」",
+          verdictReason: "偵測到此語法／例句包含「空間移動方向、時間漸進變化或瞬間動作反應」。動態短影片能完整呈現動作起點到終點的軌跡，避免靜態圖片產生歧義。",
+          keyPoint: "聚焦單一人物的連續動作變化，鏡頭視角必須明確交代動作方向或前後狀態轉變，畫面保持簡潔無文字。"
+        };
+      }
+
+      // 2. 檢查抽象邏輯／觀點標記（較不適合純視覺示意）
+      const abstractRegex = /對.{1,8}來說|為了|除了.{1,10}以外|不但|雖然|因為|所以|如果|只要|不管|既然/;
+      if (abstractRegex.test(combined)) {
+        return {
+          mediaType: "caution",
+          verdictTitle: "較不適合純視覺示意（建議搭配對話情境或時間軸）",
+          verdictReason: "此句型屬於「抽象邏輯關係或說話者觀點標記」，單憑一張無文字圖片難以精準傳達邏輯連接詞功能。若需配圖，建議採用「雙格情境對照圖」輔助老師口頭提問。",
+          keyPoint: "設計左右雙格對比情境，透過人物表情與場景差異引導學生理解句意，不依賴圖片內出現文字。"
+        };
+      }
+
+      // 3. 預設歸類為靜態示意圖（空間位置、狀態描述、結果呈現、具體事物）
+      return {
+        mediaType: "image",
+        verdictTitle: "推薦使用「靜態示意圖（Static Image）」",
+        verdictReason: "此例句描述的是具體的事物特徵、空間位置或動作完成後的靜態結果，透過一張構圖清晰的單格示意圖即可讓學生快速掌握核心語義。",
+        keyPoint: "將核心主體與關鍵狀態置於畫面視覺焦點，去除多餘背景干擾，強化人物表情或物品對比。"
+      };
+    }
+
+    function runEvaluation(matchedPreset = null) {
+      const grammar = document.getElementById("grammarInput").value.trim() || "【請輸入語法點】";
+      const source = document.getElementById("sourceInput").value.trim() || "當代中文課程第二冊";
+      const sentence = document.getElementById("sentenceInput").value.trim() || "【請輸入例句】";
+      const style = document.getElementById("artStyleSelect").value;
+
+      // 若未傳入預設物件，檢查輸入內容是否剛好吻合內建庫，否則執行規則引擎診斷
+      const preset = matchedPreset || BOOK2_PRESETS.find(
+        p => p.grammar === grammar && p.sentence === sentence
+      );
+      const result = preset || analyzeCustomSentence(grammar, sentence);
+
+      // 更新左側診斷卡片樣式與文字
+      const card = document.getElementById("diagnosisCard");
+      const badge = document.getElementById("verdictBadge");
+      const titleEl = document.getElementById("verdictTitle");
+      const reasonEl = document.getElementById("verdictReason");
+      const keyPointEl = document.getElementById("visualKeyPoint");
+
+      card.classList.remove("border-sky-300", "border-rose-300", "border-amber-300", "border-indigo-200");
+      badge.className = "px-2.5 py-1 rounded-full text-xs font-bold";
+
+      if (result.mediaType === "video") {
+        card.classList.add("border-rose-300");
+        badge.classList.add("bg-rose-100", "text-rose-800");
+        badge.textContent = "動態短影片優先（Video）";
+      } else if (result.mediaType === "caution") {
+        card.classList.add("border-amber-300");
+        badge.classList.add("bg-amber-100", "text-amber-800");
+        badge.textContent = "謹慎視覺化（需情境輔助）";
+      } else {
+        card.classList.add("border-sky-300");
+        badge.classList.add("bg-sky-100", "text-sky-800");
+        badge.textContent = "靜態示意圖優先（Image）";
+      }
+
+      titleEl.textContent = result.verdictTitle;
+      reasonEl.textContent = result.verdictReason;
+      keyPointEl.textContent = result.keyPoint;
+
+      // 產生方案 A：可直接貼入生圖／生影片工具的 Prompt
+      const mediaPrefix = result.mediaType === "video"
+        ? "[4-Second Educational Video Prompt]"
+        : "[Educational Image Prompt]";
+
+      const directPrompt = preset
+        ? `${mediaPrefix}\n${preset.enPrompt}\n\nStyle & Constraints: ${style}.\n\n【中文畫面說明（對應例句：${sentence}）】\n${result.keyPoint}`
+        : `${mediaPrefix}\nCreate a clear educational visual depicting the exact meaning of the Mandarin sentence "${sentence}" (Grammar focus: ${grammar}).\nVisual Focus: ${result.keyPoint}\nStyle & Constraints: ${style}. Ensure zero garbled text, no speech bubbles, clear focal subject, and natural Taiwanese daily life setting.`;
+
+      document.getElementById("directVisualPrompt").value = directPrompt;
+
+      // 產生方案 B：貼給 LLM 進行深度教學評估與腳本生成的 Prompt
+      const llmPrompt = `你是一位專精於「對外華語教學（CFL）多媒體視覺設計」的資深教師。請針對以下來自《${source}》的語法點與例句，進行「視覺表徵適配度診斷」並產出繪圖／短影片生成指令：
+
+- **教材來源**：${source}
+- **目標語法點**：${grammar}
+- **示範例句**：${sentence}
+- **期望視覺風格**：${style}
+
+請依序輸出以下 4 項內容：
+1. **【視覺適配度判斷結論】**：明確判定此例句最適合採用「靜態示意圖（Image）」、「動態短影片（3–5 秒 Video）」或「較不適合純圖片（需搭配對話語境）」。
+2. **【教學與認知語言學理由】**：用 2–3 句話說明為什麼該媒介能最精準傳達「${grammar}」的核心語義（例如：是否涉及時間推移、空間位移視角、或狀態對比）。
+3. **【可直接生圖／生影片的英文 Prompt】**：
+   - 輸出一段結構完整的英文生成指令（明確指定鏡頭視角、主體動作、表情與台灣生活場景，並加上 \`no text, no Chinese characters, no speech bubbles\` 以避免 AI 生成亂碼）。
+4. **【課堂投影片引導提問（1 問 1 答）】**：提供老師展示這張圖／這段影片時，引導學生說出「${sentence}」的提問話術。`;
+
+      document.getElementById("llmEvaluatorPrompt").value = llmPrompt;
+    }
+
+    function copyText(textareaId, btnId, defaultLabel) {
+      const textarea = document.getElementById(textareaId);
+      const btn = document.getElementById(btnId);
+
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+
+      const onSuccess = () => {
+        btn.innerHTML = `<span>已複製成功！</span>`;
+        btn.classList.add("bg-emerald-600", "hover:bg-emerald-700");
+        setTimeout(() => {
+          btn.innerHTML = `<span>${defaultLabel}</span>`;
+          btn.classList.remove("bg-emerald-600", "hover:bg-emerald-700");
+        }, 2000);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(textarea.value).then(onSuccess).catch(() => {
+          document.execCommand("copy");
+          onSuccess();
+        });
+      } else {
+        document.execCommand("copy");
+        onSuccess();
+      }
+    }
+
+    // 初始化渲染
+    renderPresetButtons();
+    loadPresetById("L4-directional");
+  </script>
+</body>
+</html>
