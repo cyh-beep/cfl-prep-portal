@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工具 08｜華語語用情境與文化兩難任務單生成器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+
+    /* A4 列印專用樣式 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .print-avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-violet-100 selection:text-violet-900">
+
+  <!-- 頂部導覽列（列印時自動隱藏） -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-md bg-violet-600 text-white font-mono text-xs font-bold shadow-xs">
+          TOOL #08
+        </span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            華語語用情境與「文化兩難」任務單生成器
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            Pragmatic &amp; Intercultural Critical Incident Builder · 跨文化衝突小劇場 × 4 選 1 文化歸因 × 委婉得體表達
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono bg-indigo-50 text-indigo-700 border border-indigo-100">
+          HTML · GitHub Pages
+        </span>
+        <a href="../" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          返回備課中樞
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+
+    <!-- 預設跨文化衝突情境快速載入列（列印時隱藏） -->
+    <section class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 text-xs text-slate-700">
+          <span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold border border-violet-200">L2 語用能力與跨文化交際</span>
+          <span>點選下方《當代中文課程》典型跨文化誤會情境，一鍵載入小劇場、歸因診斷與委婉替代句型：</span>
+        </div>
+      </div>
+      <div id="presetScenarioBar" class="flex flex-wrap gap-2">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+    </section>
+
+    <!-- 主工作區：左側編輯器 (5 欄) / 右側課堂投影互動與 A4 任務單預覽 (7 欄) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側控制與內容編輯器（列印時隱藏） -->
+      <aside class="no-print lg:col-span-5 space-y-5">
+
+        <!-- 區塊 1：工作單設定與列印控制 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
+          <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">1. 小組任務單參數與匯出設定</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="wsTitleInput" class="block text-xs font-bold text-slate-700 mb-1">任務單標題</label>
+              <input id="wsTitleInput" type="text" oninput="syncFromInputs()"
+                     class="w-full px-3 py-2 rounded-xl text-xs border border-slate-300 focus:outline-none focus:border-violet-600" />
+            </div>
+            <div>
+              <label for="wsLevelInput" class="block text-xs font-bold text-slate-700 mb-1">適用程度與單元</label>
+              <input id="wsLevelInput" type="text" oninput="syncFromInputs()"
+                     class="w-full px-3 py-2 rounded-xl text-xs border border-slate-300 focus:outline-none focus:border-violet-600" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="tablePrintMode" class="block text-xs font-bold text-slate-700 mb-1">
+                對照表列印模式
+              </label>
+              <select id="tablePrintMode" onchange="renderWorksheet()"
+                      class="w-full px-2.5 py-2 rounded-xl text-xs border border-slate-300 bg-white focus:outline-none focus:border-violet-600">
+                <option value="blank" selected>學生練習版（委婉欄留空填寫）</option>
+                <option value="full">完整參考版（顯示所有委婉例句）</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-1.5">
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input id="showAnswerKeyCheck" type="checkbox" onchange="renderWorksheet()"
+                       class="rounded text-violet-600 focus:ring-violet-500" />
+                <span>在學習單底部附上「教師解答與文化解析」</span>
+              </label>
+            </div>
+          </div>
+
+          <button onclick="window.print()"
+                  class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            一鍵列印 / 另存 A4 小組任務單 (PDF)
+          </button>
+        </div>
+
+        <!-- 區塊 2：跨文化衝突小劇場編輯 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xs">
+          <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+            2. 跨文化衝突小劇場（Critical Incident）
+          </h3>
+          <div>
+            <label for="incidentContextInput" class="block text-xs font-bold text-slate-700 mb-1">情境背景與人物關係</label>
+            <input id="incidentContextInput" type="text" oninput="syncFromInputs()"
+                   class="w-full px-3 py-1.5 rounded-xl text-xs border border-slate-300 focus:outline-none focus:border-violet-600" />
+          </div>
+          <div>
+            <label for="incidentStoryInput" class="block text-xs font-bold text-slate-700 mb-1">衝突對話與誤會經過</label>
+            <textarea id="incidentStoryInput" rows="5" oninput="syncFromInputs()"
+                      class="w-full px-3 py-2 rounded-xl text-xs leading-relaxed border border-slate-300 focus:outline-none focus:border-violet-600"></textarea>
+          </div>
+        </div>
+
+        <!-- 區塊 3：4 選 1 文化歸因診斷編輯 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xs">
+          <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+            3. 文化歸因診斷題（4 選 1 討論題）
+          </h3>
+          <div>
+            <label for="diagQuestionInput" class="block text-xs font-bold text-slate-700 mb-1">診斷核心提問</label>
+            <input id="diagQuestionInput" type="text" oninput="syncFromInputs()"
+                   class="w-full px-3 py-1.5 rounded-xl text-xs border border-slate-300 focus:outline-none focus:border-violet-600" />
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-600 w-5">A.</span>
+              <input id="optAInput" type="text" oninput="syncFromInputs()"
+                     class="flex-1 px-2.5 py-1.5 rounded-lg text-xs border border-slate-300 focus:outline-none focus:border-violet-600" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-600 w-5">B.</span>
+              <input id="optBInput" type="text" oninput="syncFromInputs()"
+                     class="flex-1 px-2.5 py-1.5 rounded-lg text-xs border border-slate-300 focus:outline-none focus:border-violet-600" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-600 w-5">C.</span>
+              <input id="optCInput" type="text" oninput="syncFromInputs()"
+                     class="flex-1 px-2.5 py-1.5 rounded-lg text-xs border border-slate-300 focus:outline-none focus:border-violet-600" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-600 w-5">D.</span>
+              <input id="optDInput" type="text" oninput="syncFromInputs()"
+                     class="flex-1 px-2.5 py-1.5 rounded-lg text-xs border border-slate-300 focus:outline-none focus:border-violet-600" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div>
+              <label for="correctOptSelect" class="block text-[11px] font-bold text-slate-700 mb-1">正確歸因選項</label>
+              <select id="correctOptSelect" onchange="syncFromInputs()"
+                      class="w-full px-2 py-1.5 rounded-lg text-xs border border-slate-300 bg-white">
+                <option value="A">選項 A</option>
+                <option value="B">選項 B</option>
+                <option value="C">選項 C</option>
+                <option value="D">選項 D</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label for="pragmaticFocusInput" class="block text-[11px] font-bold text-slate-700 mb-1">語用概念標籤</label>
+              <input id="pragmaticFocusInput" type="text" oninput="syncFromInputs()"
+                     class="w-full px-2.5 py-1.5 rounded-lg text-xs border border-slate-300" />
+            </div>
+          </div>
+
+          <div>
+            <label for="diagExplanationInput" class="block text-xs font-bold text-slate-700 mb-1">跨文化語用深度解析</label>
+            <textarea id="diagExplanationInput" rows="3" oninput="syncFromInputs()"
+                      class="w-full px-3 py-2 rounded-xl text-xs leading-relaxed border border-slate-300 focus:outline-none focus:border-violet-600"></textarea>
+          </div>
+        </div>
+
+        <!-- 區塊 4：道地委婉替代說法對照表編輯 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xs">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-bold text-slate-900">4. 道地委婉替代說法對照表</h3>
+            <button onclick="addTableRow()" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              + 新增句型列
+            </button>
+          </div>
+          <div id="tableEditorContainer" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            <!-- 由 JS 動態渲染 -->
+          </div>
+        </div>
+
+        <!-- 區塊 5：小組角色扮演延伸任務 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-2 shadow-2xs">
+          <h3 class="text-sm font-bold text-slate-900">5. 小組角色扮演改寫任務指令</h3>
+          <textarea id="roleplayTaskInput" rows="3" oninput="syncFromInputs()"
+                    class="w-full px-3 py-2 rounded-xl text-xs leading-relaxed border border-slate-300 focus:outline-none focus:border-violet-600"></textarea>
+        </div>
+
+      </aside>
+
+      <!-- 右側工作區 (7 欄)：課堂互動投票診斷台 + A4 小組任務單即時預覽 -->
+      <section class="lg:col-span-7 space-y-6">
+
+        <!-- 互動區 1：課堂投影「文化歸因 4 選 1 互動診斷」（列印時隱藏） -->
+        <div class="no-print bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">
+                課堂投影互動模式 · Critical Incident Debriefing
+              </span>
+              <h2 class="text-base font-bold text-slate-900 mt-1">文化兩難現場診斷：為什麼會產生這個誤會？</h2>
+            </div>
+            <button onclick="resetInteractiveVote()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0 cursor-pointer">
+              重新作答
+            </button>
+          </div>
+
+          <div id="interactiveSimulatorBox" class="space-y-4">
+            <!-- 由 JS 動態渲染互動小劇場與 4 選 1 選項按鈕 -->
+          </div>
+        </div>
+
+        <!-- 互動區 2：A4 列印小組任務單即時預覽（列印時自動鋪滿整張 A4） -->
+        <div class="space-y-2">
+          <div class="no-print flex items-center justify-between px-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
+              📄 A4 小組任務單即時預覽（點擊左側紫色按鈕即可列印或存為 PDF）
+            </span>
+          </div>
+
+          <div id="printWorksheetArea" class="print-container bg-white rounded-2xl border border-slate-300 p-6 sm:p-10 shadow-sm space-y-6">
+            <!-- 由 JS 動態渲染完整 A4 小組任務單 -->
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 內建《當代中文課程》典型跨文化衝突小劇場資料庫（5 大核心語用情境）
+    // =========================================================================
+    const SCENARIO_PRESETS = [
+      {
+        id: "indirect-refusal",
+        badge: "情境 1：委婉拒絕邀約",
+        title: "華語語用與跨文化任務單（一）：聽懂「我再看看」的弦外之音",
+        level: "當代中文課程第一冊 L3 / L9（初級）",
+        pragmaticFocus: "面子保護（Face-Saving）與模糊限制語（Hedging）",
+        context: "地點：台北某大學校園 ｜ 人物：美國交換生 Alex、台灣同學小美",
+        story:
+          "星期三下課時，Alex 很熱情地邀請台灣同學小美：「這個星期五晚上有一部新的美國電影，我們一起去看，好不好？」\n" +
+          "小美笑著回答：「這禮拜五喔……我最近報告有點多，不太確定幾點寫完。我再看看，有空再跟你說！」\n" +
+          "Alex 覺得小美「有空會通知他」，於是星期五下午一直等小美的訊息，甚至先買好了兩張電影票，結果直到晚上七點小美都沒有聯絡他。Alex 覺得很生氣，認為小美不守信用。",
+        question: "在這個跨文化互動中，造成 Alex 與小美誤會的最主要文化原因是什麼？",
+        options: {
+          A: "台灣大學生通常沒有提前規劃週末時間的習慣，容易忘記跟朋友的約定。",
+          B: "小美為了顧及 Alex 的面子、維持和諧關係，使用「不確定時間、我再看看」作為委婉拒絕的社交訊號。",
+          C: "小美希望 Alex 主動提出要請客吃晚餐，她才會答應一起去看電影。",
+          D: "在台灣文化中，只有非常親密的男女朋友才可以單獨約在星期五晚上看電影。"
+        },
+        correct: "B",
+        explanation:
+          "【文化歸因解析】華語母語者在面對面拒絕邀約時，直接說「我不想去」或「我不行」容易讓對方覺得沒面子、破壞關係和諧。因此常採用「先猶豫（這禮拜五喔…）＋說明客觀困難（報告有點多）＋模糊推延（我再看看、改天再約）」的策略。在實際社交語境中，沒有給出明確時間的「我再看看」通常就代表「委婉拒絕」。",
+        comparisons: [
+          {
+            direct: "我不想去，因為我要寫報告。",
+            softened: "這禮拜報告剛好有點多，可能沒辦法去，下次有機會再一起約！",
+            strategy: "先說明客觀困難＋留未來空間（改天／下次）"
+          },
+          {
+            direct: "我不喜歡吃辣，我們不要去那家餐廳。",
+            softened: "那家店好像滿辣的，我比較不會吃辣，我們要不要看看別家？",
+            strategy: "使用「好像、比較」降低語氣強度＋改用商量句型"
+          },
+          {
+            direct: "星期六我有別的事，不能幫你。",
+            softened: "真不好意思，星期六剛好已經有安排了，不然我真的很想幫你！",
+            strategy: "先致歉（真不好意思）＋肯定對方意願"
+          }
+        ],
+        roleplayTask:
+          "請兩人一組：學生 A 邀請學生 B 本週末一起去爬山或逛夜市；學生 B 其實想在家休息，請運用本課學到的「委婉拒絕三步驟（猶豫/致歉 → 客觀原因 → 改天再約）」自然地拒絕，不能直接說「我不想去」。"
+      },
+      {
+        id: "modesty-maxim",
+        badge: "情境 2：謙虛推辭稱讚",
+        title: "華語語用與跨文化任務單（二）：為什麼被稱讚卻說「哪裡哪裡」？",
+        level: "當代中文課程第二冊 L14（初中級）",
+        pragmaticFocus: "禮貌準則中的「謙虛準則（Modesty Maxim）」",
+        context: "地點：台北某科技公司茶水間 ｜ 人物：法國實習生 Sophie、台灣資深工程師陳先生",
+        story:
+          "開完跨國視訊會議後，Sophie 非常佩服陳先生剛剛的英文簡報，便用中文真誠地稱讚他：「陳先生，你剛才的英文說得真好、真流利！」\n" +
+          "沒想到陳先生連忙擺手說：「哪裡哪裡！我的英文很差啦，發音也不標準，只會一點點而已。」\n" +
+          "Sophie 聽完感到很尷尬，心想：「我是真心稱讚他，他為什麼要否定我的判斷？難道是我說錯話了嗎？」",
+        question: "陳先生聽到稱讚時連忙說「哪裡哪裡、只會一點點」，背後的華語語用心理是什麼？",
+        options: {
+          A: "陳先生認為 Sophie 的中文程度不夠好，所以故意說反話開玩笑。",
+          B: "陳先生對自己的工作表現非常沒自信，希望 Sophie 再多稱讚他幾次。",
+          C: "在華人社交文化中，直接說「謝謝，我也覺得我很好」容易顯得驕傲自大，透過「貶抑自己」才能展現謙虛與禮貌。",
+          D: "台灣職場禁止同事之間互相評論語言能力，陳先生想趕快結束這個話題。"
+        },
+        correct: "C",
+        explanation:
+          "【文化歸因解析】受儒家謙讓文化影響，傳統華語語用習慣遵循「貶己尊人」的謙虛準則（Modesty Maxim）。當受到他人高度肯定時，若像西方文化那樣直接回答「謝謝，我確實準備了很久」，有時會被誤解為不夠謙虛。不過，現代台灣年輕世代也常採用「謝謝，還需要多練習／你過獎了」這種既接受善意又保持謙虛的折衷說法。",
+        comparisons: [
+          {
+            direct: "謝謝，我的英文確實說得很好。",
+            softened: "哪裡哪裡，你過獎了，我還差得遠呢，還要多練習！",
+            strategy: "傳統謙虛推辭（哪裡哪裡／過獎了）"
+          },
+          {
+            direct: "這道菜是我做的，當然很好吃。",
+            softened: "謝謝你不嫌棄！只是家常菜而已，你喜歡就多吃一點。",
+            strategy: "淡化自身功勞（只是…而已）＋將焦點轉向對方"
+          },
+          {
+            direct: "對，這件衣服很貴也很漂亮。",
+            softened: "謝謝你的誇獎，其實這件很便宜，剛好打折買的啦！",
+            strategy: "接受善意但降低價值感以拉近距離"
+          }
+        ],
+        roleplayTask:
+          "請小組演練以下三個場景：(1) 同學稱讚你的中文發音很標準；(2) 朋友稱讚你今天的穿搭很有品味；(3) 老師稱讚你的報告做得很用心。請分別練習「傳統謙虛式」與「現代折衷感謝式」兩種回應。"
+      },
+      {
+        id: "upward-request",
+        badge: "情境 3：對師長與上司提出請求",
+        title: "華語語用與跨文化任務單（三）：如何有禮貌地請假與提出請求？",
+        level: "當代中文課程第二冊 L10 / L12（初中級）",
+        pragmaticFocus: "社會權勢距離（Power Distance）與請求緩衝結構",
+        context: "地點：華語中心辦公室 ｜ 人物：外籍生 Mark、林老師",
+        story:
+          "下課後，Mark 走到講台前對林老師說：「老師，我朋友明天從美國來台灣玩，所以我明天不能來上課，請你把明天的講義跟功課寄給我。」\n" +
+          "林老師聽完眉頭皺了一下，雖然還是答應了，但語氣聽起來不太高興。Mark 覺得很困惑：「我已經用『請』字了，文法也完全正確，為什麼老師看起來不太開心？」",
+        question: "Mark 的中文文法完全正確，為什麼林老師聽起來還是覺得不太禮貌？",
+        options: {
+          A: "因為 Mark 沒有買咖啡或小禮物送給老師，所以老師不想幫忙。",
+          B: "因為「所以不能來＋請你寄給我」把個人旅遊當成理所當然的通知，缺乏「致歉緩衝」與「徵詢許可」的語氣。",
+          C: "因為在台灣，學生絕對不能跟老師請假去陪朋友玩。",
+          D: "因為「講義」這個詞只能用在大學教授身上，不能對華語老師說。"
+        },
+        correct: "B",
+        explanation:
+          "【文化歸因解析】在華語中，單純加上「請」字並不等於禮貌，尤其是對長輩、師長或主管（權勢距離較高者）提出非緊急請假與額外請求時，直接用「因為…所以…，請你…」會帶有「通知既定事實＋命令對方配合」的強硬感。道地做法是採用「先致歉（真不好意思）＋說明原因＋詢問可能性（不知道方不方便…）」的緩衝句型。",
+        comparisons: [
+          {
+            direct: "我明天不能來上課，請你把講義寄給我。",
+            softened: "老師，真不好意思，明天家裡有點事想跟您請假，不知道方不方便把講義寄給我？",
+            strategy: "先致歉＋詢問可能性（不知道方不方便…）"
+          },
+          {
+            direct: "請你幫我改這篇作文，我下午要交。",
+            softened: "老師，麻煩您了！不知道您今天中午有沒有空，能不能幫我看一下這篇作文？",
+            strategy: "先體諒對方時間（不知道您有沒有空）"
+          },
+          {
+            direct: "這個語法我聽不懂，你再講一次。",
+            softened: "不好意思，剛才那裡我沒聽清楚，可不可以麻煩老師再說明一次？",
+            strategy: "把責任歸於自己（我沒聽清楚）＋疑問式請求"
+          }
+        ],
+        roleplayTask:
+          "情境演練：你因為重感冒需要向指導教授請假，並希望延後兩天繳交期末報告。請一人扮演學生、一人扮演教授，運用「先致歉 → 說明原因 → 商量式請求」完整演出對話。"
+      },
+      {
+        id: "service-complaint",
+        badge: "情境 4：餐廳點餐出錯的溝通",
+        title: "華語語用與跨文化任務單（四）：台灣服務互動中的「軟化提醒」",
+        level: "當代中文課程第一冊 L5（初級）",
+        pragmaticFocus: "人際衝突降溫與間接糾正策略（Indirect Correction）",
+        context: "地點：台北市區牛肉麵店 ｜ 人物：外籍顧客 David、忙碌的店員阿姨",
+        story:
+          "中午用餐時間店裡客滿。David 點餐時特別交代「不要加蔥」。麵端上來時，碗裡卻撒滿了綠色的蔥花。\n" +
+          "David 立刻大聲叫住店員：「小姐！你做錯了！我剛剛明明說不要蔥，這碗我不能吃，你拿回去重做！」\n" +
+          "店員阿姨臉色立刻沉了下來，旁邊桌的台灣客人也都轉頭看他，現場氣氛變得很僵硬。",
+        question: "在台灣日常服務互動中，遇到點餐送錯時，怎樣表達最容易獲得友善且快速的協助？",
+        options: {
+          A: "直接指出對方犯錯（你做錯了），店員才會覺得自己理虧而道歉。",
+          B: "先用「不好意思、請問一下」開場，把焦點放在「餐點內容確認」而非指責店員個人失誤。",
+          C: "台灣人遇到送錯菜通常不會說出來，只能自己默默把蔥挑掉。",
+          D: "必須先稱讚牛肉麵看起來很好吃，才可以請店員換一碗。"
+        },
+        correct: "B",
+        explanation:
+          "【文化歸因解析】台灣人日常溝通非常習慣在開口提出糾正或請求前，先加上「不好意思（Excuse me / Sorry to bother you）」作為禮貌緩衝，即使錯在對方也是如此。這並不是顧客在認錯，而是向對方釋出「我知道你們很忙、我不想起衝突」的善意訊號，能讓服務人員更願意親切處理。",
+        comparisons: [
+          {
+            direct: "你做錯了！我說不要蔥，拿回去重做！",
+            softened: "不好意思，麻煩一下！我剛才點的是不要蔥的，這碗好像有加到蔥，可以幫我換一下嗎？",
+            strategy: "「不好意思」開場＋用「好像」軟化指責"
+          },
+          {
+            direct: "你們上菜太慢了，我等了二十分鐘！",
+            softened: "不好意思，請問我們的炒飯大概還要等多久呢？因為我們等一下還要趕車。",
+            strategy: "以詢問進度代替直接抱怨＋說明時間原因"
+          },
+          {
+            direct: "你算錯錢了，多算我五十塊！",
+            softened: "不好意思，想跟您確認一下明細，這筆好像多算了一項，麻煩幫我看一下！",
+            strategy: "用「想跟您確認一下」取代「你算錯了」"
+          }
+        ],
+        roleplayTask:
+          "角色扮演：你在手搖飲料店點了「微糖去冰的珍珠奶茶」，喝了一口發現是「全糖而且有很多冰塊」。請模擬向忙碌的店員反應並請對方重做。"
+      },
+      {
+        id: "bill-splitting",
+        badge: "情境 5：聚餐搶付帳與人情互惠",
+        title: "華語語用與跨文化任務單（五）：這頓飯到底誰請客？",
+        level: "當代中文課程第二／三冊（中級）",
+        pragmaticFocus: "人情互惠原則（Reciprocity）與客套推讓",
+        context: "地點：台北熱炒店櫃台 ｜ 人物：德國實習生 Lukas、台灣部門主管王經理",
+        story:
+          "部門迎新聚餐結束後，王經理走到櫃台掏出信用卡說：「今天歡迎 Lukas 加入我們，這頓我請客，大家不要客氣！」\n" +
+          "Lukas 堅持公平原則，拿出手機計算機算完後說：「王經理，謝謝你的好意，但我們各付各的比較公平。你的部分是 420 塊，我的部分是 385 塊，這是給你的 400 塊，請找我 15 塊。」\n" +
+          "王經理愣在櫃台前，周圍同事也都露出不知所措的表情。",
+        question: "在台灣的職場與社交聚餐文化中，面對前輩或東道主主動請客時，最得體的互動方式是什麼？",
+        options: {
+          A: "立刻拿出計算機精算到個位數，證明自己絕對不佔別人的便宜。",
+          B: "先禮貌推辭一兩次（「怎麼好意思，讓您破費了」），若對方堅持請客，則真誠道謝並約定「下次換我請您喝咖啡／吃飯」。",
+          C: "什麼話都不用說，直接轉身走出餐廳門口等大家。",
+          D: "偷偷把現金塞進王經理的口袋裡，然後快速跑掉。"
+        },
+        correct: "B",
+        explanation:
+          "【文化歸因解析】華人社會重視「人情往來（Reciprocity）」，請客不僅是金錢支付，更是建立關係與照顧晚輩的表現。過於精確的 AA 制（特別是算到幾塊錢零錢）在長輩或主管面前容易顯得生疏見外。得體的應對是「禮貌推讓 → 真誠接受 → 承諾下次回饋（這頓讓您請，下次一定要換我請客！）」，讓關係得以延續。",
+        comparisons: [
+          {
+            direct: "不要，我們各付各的，這是我的 385 塊，請找我 15 塊。",
+            softened: "王經理，這怎麼好意思讓您破費！不然我們一起分攤吧？……那真的太謝謝您了，下次一定換我請您！",
+            strategy: "先客套推讓＋接受後承諾下次互惠"
+          },
+          {
+            direct: "你送我的禮物太貴了，我不能收。",
+            softened: "你太客氣了，還特地帶禮物來！真的非常謝謝你，下次來我家吃飯！",
+            strategy: "肯定對方心意＋以未來邀約平衡人情"
+          },
+          {
+            direct: "不用幫我拿行李，我自己拿得動。",
+            softened: "太麻煩你了，我自己來就好！真的謝謝你幫忙！",
+            strategy: "體貼對方辛苦（太麻煩你了）＋感謝"
+          }
+        ],
+        roleplayTask:
+          "三人一組演練：三位好朋友在餐廳吃完飯結帳，一人搶著付錢、一人想各付各的、一人提議今天先由東道主請客、大家再去咖啡廳由另一個人請喝飲料。請演出自然的中文推讓與協商過程。"
+      }
+    ];
+
+    // 目前狀態資料
+    let currentState = {
+      title: "",
+      level: "",
+      pragmaticFocus: "",
+      context: "",
+      story: "",
+      question: "",
+      options: { A: "", B: "", C: "", D: "" },
+      correct: "B",
+      explanation: "",
+      comparisons: [],
+      roleplayTask: "",
+      selectedInteractiveOpt: null
+    };
+
+    function renderPresetButtons() {
+      const bar = document.getElementById("presetScenarioBar");
+      bar.innerHTML = SCENARIO_PRESETS.map(p => `
+        <button onclick="loadScenarioPreset('${p.id}')"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-violet-50 hover:text-violet-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+          ${p.badge}
+        </button>
+      `).join("");
+    }
+
+    function loadScenarioPreset(id) {
+      const preset = SCENARIO_PRESETS.find(p => p.id === id);
+      if (!preset) return;
+
+      currentState = {
+        title: preset.title,
+        level: preset.level,
+        pragmaticFocus: preset.pragmaticFocus,
+        context: preset.context,
+        story: preset.story,
+        question: preset.question,
+        options: { ...preset.options },
+        correct: preset.correct,
+        explanation: preset.explanation,
+        comparisons: preset.comparisons.map(c => ({ ...c })),
+        roleplayTask: preset.roleplayTask,
+        selectedInteractiveOpt: null
+      };
+
+      // 填入左側編輯表單
+      document.getElementById("wsTitleInput").value = currentState.title;
+      document.getElementById("wsLevelInput").value = currentState.level;
+      document.getElementById("pragmaticFocusInput").value = currentState.pragmaticFocus;
+      document.getElementById("incidentContextInput").value = currentState.context;
+      document.getElementById("incidentStoryInput").value = currentState.story;
+      document.getElementById("diagQuestionInput").value = currentState.question;
+      document.getElementById("optAInput").value = currentState.options.A;
+      document.getElementById("optBInput").value = currentState.options.B;
+      document.getElementById("optCInput").value = currentState.options.C;
+      document.getElementById("optDInput").value = currentState.options.D;
+      document.getElementById("correctOptSelect").value = currentState.correct;
+      document.getElementById("diagExplanationInput").value = currentState.explanation;
+      document.getElementById("roleplayTaskInput").value = currentState.roleplayTask;
+
+      renderTableEditor();
+      renderInteractiveSimulator();
+      renderWorksheet();
+    }
+
+    function syncFromInputs() {
+      currentState.title = document.getElementById("wsTitleInput").value;
+      currentState.level = document.getElementById("wsLevelInput").value;
+      currentState.pragmaticFocus = document.getElementById("pragmaticFocusInput").value;
+      currentState.context = document.getElementById("incidentContextInput").value;
+      currentState.story = document.getElementById("incidentStoryInput").value;
+      currentState.question = document.getElementById("diagQuestionInput").value;
+      currentState.options.A = document.getElementById("optAInput").value;
+      currentState.options.B = document.getElementById("optBInput").value;
+      currentState.options.C = document.getElementById("optCInput").value;
+      currentState.options.D = document.getElementById("optDInput").value;
+      currentState.correct = document.getElementById("correctOptSelect").value;
+      currentState.explanation = document.getElementById("diagExplanationInput").value;
+      currentState.roleplayTask = document.getElementById("roleplayTaskInput").value;
+
+      renderInteractiveSimulator();
+      renderWorksheet();
+    }
+
+    // =========================================================================
+    // 2. 渲染左側「委婉替代說法對照表」編輯器
+    // =========================================================================
+    function renderTableEditor() {
+      const container = document.getElementById("tableEditorContainer");
+      if (currentState.comparisons.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400">尚無句型列，可點擊上方「+ 新增句型列」。</p>`;
+        return;
+      }
+
+      container.innerHTML = currentState.comparisons.map((row, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-600">對照組 #${idx + 1}</span>
+            <button onclick="removeTableRow(${idx})" class="text-[11px] text-rose-500 hover:text-rose-700 cursor-pointer">刪除</button>
+          </div>
+          <input type="text" value="${escapeHtml(row.direct)}"
+                 oninput="updateTableCell(${idx}, 'direct', this.value)"
+                 placeholder="語法正確但較直接／容易誤會的說法"
+                 class="w-full px-2.5 py-1 rounded text-xs bg-white border border-slate-200 focus:outline-none focus:border-violet-500" />
+          <input type="text" value="${escapeHtml(row.softened)}"
+                 oninput="updateTableCell(${idx}, 'softened', this.value)"
+                 placeholder="華語母語者道地委婉替代說法"
+                 class="w-full px-2.5 py-1 rounded text-xs bg-white border border-slate-200 focus:outline-none focus:border-violet-500" />
+          <input type="text" value="${escapeHtml(row.strategy)}"
+                 oninput="updateTableCell(${idx}, 'strategy', this.value)"
+                 placeholder="語用策略說明（如：模糊限制語、先致歉後說明）"
+                 class="w-full px-2.5 py-1 rounded text-[11px] bg-white border border-slate-200 focus:outline-none focus:border-violet-500" />
+        </div>
+      `).join("");
+    }
+
+    function updateTableCell(idx, field, val) {
+      if (currentState.comparisons[idx]) {
+        currentState.comparisons[idx][field] = val;
+        renderWorksheet();
+      }
+    }
+
+    function addTableRow() {
+      currentState.comparisons.push({
+        direct: "直接表達（請在此修改）",
+        softened: "道地委婉替代句型（請在此修改）",
+        strategy: "語用緩和策略"
+      });
+      renderTableEditor();
+      renderWorksheet();
+    }
+
+    function removeTableRow(idx) {
+      currentState.comparisons.splice(idx, 1);
+      renderTableEditor();
+      renderWorksheet();
+    }
+
+    // =========================================================================
+    // 3. 渲染右側「課堂投影互動診斷模擬器」
+    // =========================================================================
+    function renderInteractiveSimulator() {
+      const box = document.getElementById("interactiveSimulatorBox");
+      const storyHtml = escapeHtml(currentState.story).replace(/\n/g, "<br>");
+      const chosen = currentState.selectedInteractiveOpt;
+      const correct = currentState.correct;
+
+      const optKeys = ["A", "B", "C", "D"];
+      const optionsHtml = optKeys.map(k => {
+        const text = currentState.options[k] || "";
+        let btnStyle = "bg-white border-slate-200 hover:border-violet-400 hover:bg-violet-50/40 text-slate-800";
+        let statusTag = "";
+
+        if (chosen !== null) {
+          if (k === correct) {
+            btnStyle = "bg-emerald-50 border-emerald-500 text-emerald-950 font-semibold";
+            statusTag = `<span class="ml-2 px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px]">✓ 文化歸因正解</span>`;
+          } else if (k === chosen && chosen !== correct) {
+            btnStyle = "bg-rose-50 border-rose-400 text-rose-900";
+            statusTag = `<span class="ml-2 px-2 py-0.5 rounded bg-rose-500 text-white text-[11px]">✗ 常見表面誤判</span>`;
+          } else {
+            btnStyle = "bg-slate-50 border-slate-200 text-slate-500 opacity-75";
+          }
+        }
+
+        return `
+          <button onclick="selectInteractiveOption('${k}')"
+                  class="w-full text-left p-3 rounded-xl border-2 transition flex items-start gap-2.5 text-xs sm:text-sm cursor-pointer ${btnStyle}">
+            <span class="font-mono font-bold shrink-0 mt-0.5">${k}.</span>
+            <span class="flex-1 leading-relaxed">${escapeHtml(text)}${statusTag}</span>
+          </button>
+        `;
+      }).join("");
+
+      const feedbackHtml = chosen !== null ? `
+        <div class="p-4 rounded-xl bg-violet-50 border border-violet-200 text-xs sm:text-sm text-violet-950 leading-relaxed space-y-1">
+          <div class="font-bold text-violet-800">💡 教師引導與跨文化語用解析（核心概念：${escapeHtml(currentState.pragmaticFocus)}）</div>
+          <div>${escapeHtml(currentState.explanation)}</div>
+        </div>
+      ` : `
+        <div class="text-xs text-slate-500 text-center py-1">
+          👆 課堂投影時，請邀請各組學生討論並點選上方 A / B / C / D 選項，系統將即時揭曉文化歸因解析。
+        </div>
+      `;
+
+      box.innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-violet-700">${escapeHtml(currentState.context)}</div>
+          <div class="text-xs sm:text-sm text-slate-800 leading-loose">${storyHtml}</div>
+        </div>
+        <div class="font-bold text-sm text-slate-900">❓ ${escapeHtml(currentState.question)}</div>
+        <div class="space-y-2">${optionsHtml}</div>${feedbackHtml}
+      `;
+    }
+
+    function selectInteractiveOption(optKey) {
+      currentState.selectedInteractiveOpt = optKey;
+      renderInteractiveSimulator();
+    }
+
+    function resetInteractiveVote() {
+      currentState.selectedInteractiveOpt = null;
+      renderInteractiveSimulator();
+    }
+
+    // =========================================================================
+    // 4. 渲染 A4 列印小組任務單
+    // =========================================================================
+    function renderWorksheet() {
+      const area = document.getElementById("printWorksheetArea");
+      const tableMode = document.getElementById("tablePrintMode").value;
+      const showAnswer = document.getElementById("showAnswerKeyCheck").checked;
+      const storyHtml = escapeHtml(currentState.story).replace(/\n/g, "<br>");
+
+      const tableRowsHtml = currentState.comparisons.map((row, idx) => {
+        const softenedCell = tableMode === "full"
+          ? `<span class="text-slate-900 font-medium">${escapeHtml(row.softened)}</span>`
+          : `<span class="text-slate-400">請小組討論並寫出更委婉的說法：</span><div class="h-6 border-b border-dashed border-slate-400 mt-1"></div>`;
+
+        return `
+          <tr>
+            <td class="border border-slate-400 p-2.5 align-top text-xs text-slate-700">
+              <span class="font-bold text-rose-700 mr-1">✗</span>${escapeHtml(row.direct)}
+            </td>
+            <td class="border border-slate-400 p-2.5 align-top text-xs">
+              ${softenedCell}
+            </td>
+            <td class="border border-slate-400 p-2.5 align-top text-[11px] text-slate-600 bg-slate-50/60">
+              ${escapeHtml(row.strategy)}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const answerKeyHtml = showAnswer ? `
+        <div class="print-avoid-break
